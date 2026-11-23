@@ -143,7 +143,7 @@
     .say { max-width: 340px; padding: 12px 16px 14px; }
     .say__title { font-size: 17px; }
   }
-  /* 지나가는 칸의 날짜: 여러 칸을 걸어 지나갈 때 칸마다 날 기둥 위에 잠깐 뜬다. 그날의 글 첫 줄과 같은 글씨 */
+  /* 지나가는 칸의 날짜: 여러 칸을 걸어 지나갈 때 말 머리 위에 뜨고, 칸에 내려설 때마다 바뀐다. 그날의 글 첫 줄과 같은 글씨 */
   .pass {
     position: fixed; left: 0; top: 0; margin: 0; width: max-content;
     padding: 5px 10px 6px; border: 1.5px solid var(--c, var(--line)); border-radius: 10px;
@@ -1612,53 +1612,44 @@ function placeSay() {
   say.el.style.opacity = say.alpha.toFixed(3);
 }
 
-// 지나가는 칸의 날짜: 말이 여러 칸을 걸어 지나갈 때 칸마다 날 기둥 위에 날짜를 잠깐 띄운다.
+// 지나가는 칸의 날짜: 말이 여러 칸을 걸어 지나갈 때, 칸에 내려설 때마다 그날의 날짜를 말 머리 위에 띄운다.
 // 말이 멈춘 칸에만 글을 띄우면, 꼭대기까지 오르는 동안 지나간 날이 하나도 보이지 않았다.
-// 다음 칸으로 뛰는 동안에도 앞 칸의 날짜가 조금 남도록 넷을 돌려 쓴다.
+// 날 기둥 위에 띄웠더니 카메라가 다음 칸으로 돌아서면서 기둥이 0.3초 만에 화면 밖으로 나갔고,
+// 화면 끝에 붙잡아 두면 앞 칸들의 날짜가 끝에 쌓였다. 말은 늘 화면 안에 있으니, 말 머리 위 한 자리에서 날짜만 바꾼다.
 // 그날의 글 바로 앞에 끼워서, 머리글 띠와 카드, 소개 창보다 아래에 그려지게 한다
-const PASS_LIFE = 1.2;
-const passes = Array.from({ length: 4 }, () => {
-  const el = document.createElement('p');
-  el.className = 'pass';
-  el.setAttribute('aria-hidden', 'true');
-  say.el.before(el);
-  return { el, pos: new THREE.Vector3(), t: PASS_LIFE, on: false, w: 0, h: 0 };
-});
-let passNext = 0;
-function flashDate(r, s, text) {
-  const p = passes[passNext++ % passes.length];
-  p.el.textContent = text;
-  p.el.style.setProperty('--c', regions[r].g.color);
-  p.pos.copy(regions[r].posts[s - 1].grp.position);
-  p.pos.y += 0.62;
-  p.w = p.el.offsetWidth;
-  p.h = p.el.offsetHeight;
-  p.t = 0;
+const pass = { el: document.createElement('p'), alpha: 0, until: 0, on: false, w: 0, h: 0 };
+pass.el.className = 'pass';
+pass.el.setAttribute('aria-hidden', 'true');
+say.el.before(pass.el);
+function flashDate(r, text) {
+  pass.el.textContent = text;
+  pass.el.style.setProperty('--c', regions[r].g.color);
+  pass.w = pass.el.offsetWidth;
+  pass.h = pass.el.offsetHeight;
+  // 다음 칸에 내려서면 날짜가 바뀌고, 날짜가 없는 칸(광장)을 지나면 0.75초 뒤에 사라진다
+  pass.until = performance.now() + 750;
 }
-// 기둥 머리 바로 위 가운데에 둔다. 머리글 띠와 아래 카드, PC 왼쪽 카드와는 겹치지 않게 민다.
-// 기둥이 화면 밖으로 나가면 미는 경계도 함께 밖으로 물러나서, 날짜가 기둥을 따라 화면 밖으로 나간다(이름표와 같다).
-// 화면 가장자리에 붙여 두었더니, 말을 따라 카메라가 돌 때 앞 칸들의 날짜가 오른쪽 끝에 쌓였다
-function placePasses(dt) {
-  const W = innerWidth, H = innerHeight, r = devicePixelRatio || 1;
-  for (const p of passes) {
-    p.t += dt;
-    // 0.12초에 걸쳐 나타나고, 끝의 0.4초 동안 사라진다
-    const a = Math.min(1, p.t / 0.12, (PASS_LIFE - p.t) / 0.4);
-    tp.copy(p.pos).project(camera);
-    const show = a > 0.01 && tp.z < 1;
-    if (show !== p.on) {
-      p.el.style.visibility = show ? 'visible' : 'hidden';
-      p.on = show;
-    }
-    if (!show) continue;
-    const ax = ((tp.x + 1) / 2) * W, ay = ((1 - tp.y) / 2) * H;
-    const lo = Math.max(PAD, ui.tx) + Math.min(0, ax - ui.tx);
-    const hi = Math.max(lo, W - PAD - p.w + Math.max(0, ax - W));
-    const x = Math.min(Math.max(ax - p.w / 2, lo), hi);
-    const y = Math.min(Math.max(ay - p.h - 6, bandLine + 8), H - ui.ty - 6 - p.h);
-    p.el.style.transform = `translate(${Math.round(x * r) / r}px, ${Math.round(y * r) / r}px)`;
-    p.el.style.opacity = a.toFixed(3);
+// 말 머리 위 가운데에 둔다. 걸음의 깡충 뛰는 높이는 빼서 글자가 위아래로 흔들리지 않게 한다.
+// 머리글 띠와 아래 카드, PC 왼쪽 카드와는 겹치지 않게 민다. 걸음이 끝나면 곧 사라져 그날의 글과 겹치지 않는다
+function placePass(dt) {
+  const goal = walk.dest && performance.now() < pass.until ? 1 : 0;
+  pass.alpha += (goal - pass.alpha) * Math.min(1, dt * (goal ? 16 : 10));
+  pp.copy(pawn.position);
+  pp.y += 1.15 - walk.lift;
+  pp.project(camera);
+  const show = pass.alpha > 0.01 && pp.z < 1;
+  if (show !== pass.on) {
+    pass.el.style.visibility = show ? 'visible' : 'hidden';
+    pass.on = show;
   }
+  if (!show) return;
+  const W = innerWidth, H = innerHeight, r = devicePixelRatio || 1;
+  const ax = ((pp.x + 1) / 2) * W, ay = ((1 - pp.y) / 2) * H;
+  const lo = Math.max(PAD, ui.tx), hi = Math.max(lo, W - PAD - pass.w);
+  const x = Math.min(Math.max(ax - pass.w / 2, lo), hi);
+  const y = Math.min(Math.max(ay - pass.h - 4, bandLine + 8), H - ui.ty - 6 - pass.h);
+  pass.el.style.transform = `translate(${Math.round(x * r) / r}px, ${Math.round(y * r) / r}px)`;
+  pass.el.style.opacity = pass.alpha.toFixed(3);
 }
 
 // 날 기둥: 길의 칸마다 하나씩, 봉우리 바깥쪽 가장자리에서 앞 칸 쪽 모서리에 선다(비탈을 곧게 오르는 칸은 길 옆에).
@@ -1771,7 +1762,7 @@ scene.add(pawn);
 const HOP = REDUCE ? 0.05 : 0.4;
 // 말이 서는 자리: 광장(r = -1), 또는 봉우리 r 의 s 번째 칸(1..n). s = n + 1 은 꼭대기 도착 칸이다
 const PLAZA = { r: -1, s: 0 };
-const walk = { pts: [], i: 0, t: 0, hop: HOP, from: new THREE.Vector3(), to: new THREE.Vector3(), at: PLAZA, dest: null, queue: null };
+const walk = { pts: [], i: 0, t: 0, hop: HOP, from: new THREE.Vector3(), to: new THREE.Vector3(), at: PLAZA, dest: null, queue: null, lift: 0 };
 const pidx = at => (at.r < 0 ? 0 : at.s + 1); // reg.path 에서의 자리
 const sameAt = (a, b) => a.r === b.r && (a.r < 0 || a.s === b.s);
 const posAt = at => (at.r < 0 ? regions[0].path[0] : regions[at.r].path[pidx(at)]);
@@ -1802,6 +1793,7 @@ function stepWalk(dt) {
     pawn.position.lerpVectors(walk.from, walk.to, k);
     pawn.position.y += hop;
     halo.position.y = 0.01 - hop;
+    walk.lift = hop;
     pawnBody.scale.y = 1 + Math.sin(Math.PI * k) * 0.12;
     const dx = walk.to.x - walk.from.x, dz = walk.to.z - walk.from.z;
     if (dx * dx + dz * dz > 1e-4) pawn.rotation.y = Math.atan2(dx, dz);
@@ -1858,13 +1850,13 @@ function markDay(r, s) {
     if (regions.every(done)) setTimeout(showEnding, 1500);
   }
 }
-// 걸어서 지나가는 칸도 밟은 칸이다. 날 기둥에 불을 켜고, 그날의 날짜를 기둥 위에 잠깐 띄운다
+// 걸어서 지나가는 칸도 밟은 칸이다. 날 기둥에 불을 켜고, 그날의 날짜를 말 머리 위에 잠깐 띄운다
 function passDay(p) {
   const at = atOf(p);
   if (!at || at.r < 0 || at.s < 1 || at.s > regions[at.r].n) return;
   markDay(at.r, at.s);
   const day = regions[at.r].days?.[at.s - 1];
-  if (day && !REDUCE) flashDate(at.r, at.s, day.date);
+  if (day && !REDUCE) flashDate(at.r, day.date);
 }
 function clearLit() {
   for (const reg of regions) {
@@ -2904,7 +2896,7 @@ function loop() {
   for (const reg of regions) placeTag(reg.tag, false);
   placeTag(plazaTag, true);
   placeSay();
-  placePasses(raw);
+  placePass(raw);
 }
 
 // 카메라, 하늘, 카드 자리를 기다리지 않고 지금 목표에 바로 맞춘다. 주소의 #땅이름 으로 꼭대기에서 시작할 때와 검증에 쓴다
