@@ -1,6 +1,7 @@
 // 저니형 섬: 광장, 길의 칸, 꼭대기를 차례로 돌며 콘솔 오류와 카드, 화면을 확인한다.
 // 칸에서는 하늘이 밝아지고 그날의 글이 날 기둥 옆에 뜨는지, 꼭대기에 닿자마자 카드를 누를 수 있는지(전망 도중),
-// 광장으로 돌아오면 하늘이 다시 검어지고 글이 사라지는지도 본다.
+// 광장으로 돌아오면 하늘이 다시 검어지고 글이 사라지는지도 본다. 게임까지 가기로 여러 칸을 지날 때는 칸마다 날짜가
+// 날 기둥 위에 뜨는지와, 지나간 칸의 기둥에 불이 켜지는지를 본다.
 //   node tools/island-walk.cjs <기본 주소> <스크린샷 폴더> [폭들, 쉼표로]
 // Playwright 는 Be the Bee 저장소의 것을 빌려 쓴다: NODE_PATH="<Be the Bee 저장소>/node_modules" node tools/island-walk.cjs ...
 // 섬은 로컬 서버(http://localhost:8130/, .claude/launch.json 의 hub)에서 연다. WebGL 은 swiftshader 로 켠다.
@@ -64,9 +65,29 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     if (!sh.open || !sh.n) fail('그날 일지 창');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
-    // 게임까지 가기. 꼭대기에 닿은 순간(전망 도중)에도 카드와 플레이 버튼을 누를 수 있어야 한다
+    // 게임까지 가기. 꼭대기에 닿은 순간(전망 도중)에도 카드와 플레이 버튼을 누를 수 있어야 한다.
+    // 지나가는 칸마다 날짜가 날 기둥 위에 뜨는지(머리글 띠를 덮지 않는지), 지나간 칸의 기둥에 불이 모두 켜지는지도 본다.
+    // 좌우는 재지 않는다. 기둥이 화면 밖으로 나가면 날짜도 이름표처럼 따라 나가는 것이 맞다.
+    // 뜬 날짜 수는 그리는 속도에 따라 다르다(효과를 그리는 PC 헤드리스 화면은 한 장면에 여러 칸을 지난다). 불은 그리는 속도와 상관없다
     await page.click('#bTop');
+    await page.evaluate(() => {
+      window.__pass = { seen: new Set(), out: [] };
+      const band = document.querySelector('.band').getBoundingClientRect().bottom;
+      const tick = () => {
+        document.querySelectorAll('.pass').forEach(el => {
+          if (getComputedStyle(el).visibility !== 'visible' || +el.style.opacity < 0.5) return;
+          window.__pass.seen.add(el.textContent);
+          const r = el.getBoundingClientRect();
+          if (r.top < band - 0.5) window.__pass.out.push(`${el.textContent} ${Math.round(r.left)},${Math.round(r.top)}`);
+        });
+        if (window.__island.walk.dest) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await page.waitForFunction(() => !document.getElementById('card').hidden, null, { timeout: 20000 });
+    const ps = await page.evaluate(() => ({ seen: [...window.__pass.seen], out: window.__pass.out, lit: window.__island.regions[0].lit.size, n: window.__island.regions[0].n }));
+    console.log(`  지나간 칸: 날짜 ${ps.seen.length}개 뜸(${ps.seen.slice(0, 3).join(', ')} ...), 머리글 띠를 덮음 ${ps.out.length}, 불 켜진 칸 ${ps.lit}/${ps.n}`);
+    if (!ps.seen.length || ps.out.length || ps.lit !== ps.n) fail('지나가는 칸의 날짜나 불 ' + ps.out.slice(0, 3).join(' / '));
     const v = await page.evaluate(() => {
       const b = document.getElementById('bPlay'), r = b.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
