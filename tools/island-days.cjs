@@ -1,7 +1,7 @@
 // 그날의 글 46칸을 폭마다 띄워 본다. 말을 칸마다 바로 세우고(jump, ?debug 로 열 때만 있다) 시점이 자리 잡은 뒤에 잰다.
 //   node tools/island-days.cjs <기본 주소> [폭들, 쉼표로]
 // 칸마다 (1) 줄바꿈이 구절 중간에서 꺾이지 않는지(check-text.cjs 와 같은 규칙),
-// (2) 글 상자가 화면 좌우 여백 20px 안에 있는지, 머리글 띠와 아래 카드(PC 는 왼쪽 카드)에 겹치지 않는지 본다.
+// (2) 글 상자가 화면 좌우 여백 20px 안에 있는지, 머리글과 아래 카드(PC 는 왼쪽 카드)에 겹치지 않는지 본다.
 // Playwright 는 Be the Bee 저장소의 것을 빌려 쓴다: NODE_PATH="<Be the Bee 저장소>/node_modules" node tools/island-days.cjs ...
 // 섬은 로컬 서버(http://localhost:8130/, .claude/launch.json 의 hub)에서 연다. WebGL 은 swiftshader 로 켠다.
 const { chromium } = require('playwright');
@@ -41,13 +41,14 @@ function sayCheck() {
     if (last && !last.includes(' ')) breaks.push(`끝줄 하나: "${last}"`);
   }
   const r = box.getBoundingClientRect();
-  const band = document.querySelector('.band').getBoundingClientRect();
+  // 화면에 띄우는 글은 머리글('섬 소개' 버튼) 아래 12px 부터 둔다(섬 페이지의 bandLine)
+  const band = { bottom: Math.ceil(document.querySelector('.top').getBoundingClientRect().bottom + 12) };
   const card = document.getElementById('day').getBoundingClientRect();
   const out = [];
   const st = getComputedStyle(box);
   if (st.visibility !== 'visible' || +st.opacity < 0.9) out.push(`안 보임(${st.visibility}, ${st.opacity})`);
   if (r.left < 19.5 || r.right > innerWidth - 19.5) out.push(`좌우 여백 밖 ${Math.round(r.left)}~${Math.round(r.right)}`);
-  if (r.top < band.bottom || r.bottom > innerHeight) out.push(`위아래 밖 ${Math.round(r.top)}~${Math.round(r.bottom)} (띠 아래 ${Math.round(band.bottom)})`);
+  if (r.top < band.bottom || r.bottom > innerHeight) out.push(`위아래 밖 ${Math.round(r.top)}~${Math.round(r.bottom)} (머리글 아래 ${band.bottom})`);
   if (r.right > card.left && r.left < card.right && r.bottom > card.top && r.top < card.bottom) out.push(`카드와 겹침 ${Math.round(r.top)}~${Math.round(r.bottom)} / 카드 ${Math.round(card.top)}~`);
   return { breaks, out, rect: [r.left, r.top, r.width, r.height].map(Math.round) };
 }
