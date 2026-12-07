@@ -26,7 +26,10 @@ const rects = page => page.evaluate(() => [...document.querySelectorAll('#names 
 
     let r = await rects(page);
     const shown = r.filter(t => t.vis === 'visible' && t.op > 0.9);
-    const want = await page.evaluate(() => document.querySelectorAll('#names .name').length); check(shown.length === want && want === 6, `${name}: 섬 전체 보기에서 이름표 ${want}개(땅 5, 광장 1)가 모두 보임 (${shown.length})`);
+    // 폰(600px 이하)에서는 광장 이름판을 띄우지 않고 머리글 아래 글(#lead)이 같은 말을 한다(known-issues #43). 땅 이름표 다섯 개만 보여야 한다
+    const want = await page.evaluate(() => document.querySelectorAll('#names .name').length);
+    const expect = mobile ? want - 1 : want;
+    check(shown.length === expect && want === 6, `${name}: 섬 전체 보기에서 이름표 ${expect}개(땅 5${mobile ? '' : ', 광장 1'})가 모두 보임 (${shown.length})`);
     const inside = shown.every(t => t.x >= 19.5 && t.x + t.w <= vp.width - 19.5);
     check(inside, `${name}: 이름표가 좌우 여백 20px 안에 있음`);
 

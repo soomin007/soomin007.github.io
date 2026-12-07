@@ -31,11 +31,26 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     const info = await page.evaluate(() => window.__island.regions.map(r => `${r.g.id} ${r.n}칸 꼭대기높이 ${r.top.y.toFixed(2)} 마당 ${r.spots.length}`));
     info.forEach(l => console.log('  ' + l));
     await page.screenshot({ path: `${out}/j-${w}-overview.png` });
-    // 광장에서 처음 누를 곳: '첫 봉우리부터 둘러보기' -> 첫 봉우리의 첫날
-    const start = await page.evaluate(() => { const b = document.getElementById('bStart'), r = b.getBoundingClientRect(); return { shown: !b.hidden && r.width > 0, text: b.textContent, inside: r.left >= 19.5 && r.right <= innerWidth - 19.5 }; });
-    console.log(`  둘러보기 시작 버튼: ${start.shown ? '보임' : '안 보임'} "${start.text}", 여백 안 ${start.inside}`);
-    if (!start.shown || !start.inside) fail('광장의 둘러보기 시작 버튼');
+    // 광장에서 처음 누를 곳: 둘러보기 버튼은 만든 순서의 첫 봉우리(Be the Bee)의 첫날로 간다.
+    // 폰에서는 광장 이름판 대신 머리글 아래 글(#lead)이 이곳이 무엇인지 말한다
+    const start = await page.evaluate(() => {
+      const b = document.getElementById('bStart'), r = b.getBoundingClientRect(), lead = document.getElementById('lead');
+      const sign = document.querySelector('#names .sign');
+      return { shown: !b.hidden && r.width > 0, text: b.textContent, inside: r.left >= 19.5 && r.right <= innerWidth - 19.5,
+        lead: getComputedStyle(lead).display !== 'none', sign: sign && getComputedStyle(sign).visibility === 'visible' };
+    });
+    console.log(`  둘러보기 버튼: ${start.shown ? '보임' : '안 보임'} "${start.text}", 여백 안 ${start.inside} / 머리글 아래 글 ${start.lead ? '보임' : '안 보임'}, 광장 이름판 ${start.sign ? '보임' : '안 보임'}`);
+    if (!start.shown || !start.inside || start.text !== 'Be the Bee부터 둘러보기') fail('광장의 둘러보기 버튼');
+    if (start.lead !== mobile || start.sign === mobile) fail('폰의 광장 제목(머리글 아래 글과 광장 이름판)');
     await page.click('#bStart');
+    await page.waitForFunction(() => window.__island.state.mode === 'step' && !window.__island.walk.dest, null, { timeout: 30000 });
+    const first = await page.evaluate(() => ({ id: window.__island.regions[window.__island.state.i].g.id, s: window.__island.state.s }));
+    console.log(`  둘러보기 버튼이 간 곳: ${first.id} ${first.s}번째 날`);
+    if (first.id !== 'be-the-bee' || first.s !== 1) fail('둘러보기 버튼이 Be the Bee 첫날로 가지 않음');
+    // 여기서부터는 Eyes on You 로 잇는다(첫 칩)
+    await page.evaluate(() => { window.__island.jump({ r: -1, s: 0 }); window.__island.clearLit(); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelectorAll('.chip')[0].click());
     await page.waitForFunction(() => !document.getElementById('day').hidden, null, { timeout: 20000 });
     // 카메라가 봉우리 위에 자리 잡을 때까지 기다린다. 소프트웨어로 그리는 화면은 느려서 정해진 시간 대신 멈춘 것을 본다
     const still = await page.waitForFunction(() => window.__island.camStill(), null, { timeout: 20000 }).then(() => true, () => false);
@@ -154,6 +169,31 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     console.log(`  광장에서 건물 누름: ${t1.mode} ${t1.r}의 ${t1.s}칸 / 봉우리 안에서 다시 누름: ${t2.mode} ${t2.r}`);
     if (t1.mode !== 'step' || t1.r !== 3 || t1.s !== 1) fail('광장에서 누른 봉우리 건물이 첫날로 가지 않음');
     if (t2.mode !== 'region' || t2.r !== 3) fail('봉우리 안에서 누른 건물이 꼭대기로 가지 않음');
+    const nx = await page.evaluate(() => { document.getElementById('bNext').click(); const d = window.__island.walk.dest; return d ? { id: window.__island.regions[d.r].g.id, s: d.s } : null; });
+    console.log(`  꼭대기의 다음 봉우리: ${nx ? nx.id + ' ' + nx.s + '번째 날' : '안 감'}`);
+    if (!nx || nx.id !== 'enigma' || nx.s !== 1) fail('다음 봉우리가 만든 순서(Be the Bee 다음 ENIGMA)를 따르지 않음');
+    await page.waitForFunction(() => !window.__island.walk.dest, null, { timeout: 30000 });
+    // 둘러보기 버튼이 진행을 따라간다: Be the Bee 를 다 보면 ENIGMA 로, ENIGMA 를 이틀 보면 셋째 날로
+    const tour = await page.evaluate(() => {
+      const I = window.__island, idx = id => I.regions.findIndex(x => x.g.id === id), lab = () => document.getElementById('bStart').textContent;
+      I.clearLit();
+      I.jump({ r: -1, s: 0 });
+      const a = lab();
+      const bee = idx('be-the-bee');
+      for (let s = 1; s <= I.regions[bee].n; s++) I.markDay(bee, s);
+      I.jump({ r: -1, s: 0 });
+      const b = lab();
+      I.markDay(idx('enigma'), 1);
+      I.markDay(idx('enigma'), 2);
+      I.jump({ r: -1, s: 0 });
+      const c = lab();
+      document.getElementById('bStart').click();
+      const d = I.walk.dest;
+      return { a, b, c, to: d ? I.regions[d.r].g.id + ' ' + d.s : '안 감' };
+    });
+    console.log(`  둘러보기 버튼: 처음 "${tour.a}" / Be the Bee 다 본 뒤 "${tour.b}" / ENIGMA 이틀 본 뒤 "${tour.c}" -> ${tour.to}번째 날`);
+    if (tour.a !== 'Be the Bee부터 둘러보기' || tour.b !== '이어서 ENIGMA 둘러보기' || tour.c !== '이어서 ENIGMA 둘러보기' || tour.to !== 'enigma 3') fail('둘러보기 버튼이 진행을 따라가지 않음');
+    await page.waitForFunction(() => !window.__island.walk.dest, null, { timeout: 30000 });
     await page.screenshot({ path: `${out}/j-${w}-home.png` });
     // 모든 칸을 밟힌 것으로 만들고 끝 창
     await page.evaluate(() => { const I = window.__island; I.regions.forEach((r, i) => { for (let s = 1; s <= r.n; s++) I.markDay(i, s); }); });
@@ -163,7 +203,11 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     if (!end.open) fail('끝 창');
     await page.screenshot({ path: `${out}/j-${w}-ending.png` });
     await page.click('#eStay');
-    await page.waitForTimeout(2200);
+    await page.waitForFunction(() => window.__island.state.mode === 'overview' && !window.__island.walk.dest, null, { timeout: 30000 });
+    await page.waitForTimeout(1200);
+    const again = await page.evaluate(() => document.getElementById('bStart').textContent);
+    console.log(`  다 본 뒤 둘러보기 버튼: "${again}"`);
+    if (again !== 'Be the Bee부터 다시 둘러보기') fail('다 본 뒤 둘러보기 버튼');
     await page.screenshot({ path: `${out}/j-${w}-lit.png` });
     await page.evaluate(() => window.__island.clearLit());
     console.log(`  콘솔 오류 ${errs.length ? errs.join(' | ') : '없음'}`);

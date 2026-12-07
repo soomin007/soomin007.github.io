@@ -70,7 +70,7 @@
   .hint { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; color: var(--sub); }
   .hint b { color: var(--ink); font-weight: 600; }
   /* 광장에서 처음 누를 곳. 무엇부터 할지 고민하지 않게, 첫 봉우리의 첫날로 가는 버튼 하나를 게임 이름 칩 위에 크게 둔다 */
-  .start { display: block; width: 100%; max-width: 360px; margin: 0 0 12px; }
+  .start { display: block; width: 100%; max-width: 360px; margin: 0 0 12px; white-space: normal; line-height: 1.4; }
   .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip {
@@ -98,12 +98,25 @@
   /* 폰 세로 화면에서는 섬이 작게 보여서, 이름표가 땅을 가리지 않게 이름만 작게 띄운다.
      장르는 땅을 누르면 나오는 카드에 있다. 광장 이름판은 두 줄을 그대로 둔다 */
   @media (max-width: 600px) {
-    .name { padding: 4px 9px 5px; border-radius: 8px; }
-    .name b { font-size: 13px; }
+    .name { padding: 3px 7px 4px; border-width: 1px; border-radius: 7px; }
+    .name b { font-size: 12px; }
     .name span { display: none; }
     .sign { padding: 6px 12px 7px; border-radius: 11px; }
     .sign b { font-size: 17px; }
     .sign span { display: block; font-size: 12px; }
+  }
+
+  /* 폰의 광장: 이곳이 무엇인지를 섬 위 이름판 대신 머리글 아래 글로 둔다. 좁은 폰은 머리글에 soomin007 까지만 보여서
+     이름판이 유일한 설명이었는데, 그 이름판이 섬 한가운데를 덮어 섬이 보이지 않았다(known-issues #43). 넓은 화면은 섬이 커서 이름판을 그대로 둔다 */
+  .lead { display: none; }
+  .lead p { margin: 0; }
+  .lead__title { font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
+  .lead__sub { margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--sub); }
+  @media (max-width: 600px) {
+    body:not(.is-peak) .lead {
+      display: block; position: fixed; left: 0; right: 0; top: var(--band, 52px);
+      padding-left: var(--pad); padding-right: var(--pad); pointer-events: none;
+    }
   }
 
   .card {
@@ -285,6 +298,7 @@
     <a href="../">목록<span class="hide-s">으로 보기</span></a>
   </div>
 </header>
+<div class="lead" id="lead"><p class="lead__title">soomin007의 게임 섬</p><p class="lead__sub" id="leadSub"></p></div>
 
 <div class="dock" id="dock">
   <div id="entry">
@@ -1538,6 +1552,8 @@ const PLAZA_STONE = new THREE.Vector3(0, PLAZA_H, -1.25);
 mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.32, 6), mat('#8d877a', { roughness: 0.9 }), scene).position.set(PLAZA_STONE.x, PLAZA_H + 0.16, PLAZA_STONE.z);
 mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 6), mat('#f0b429', { emissive: '#6a4a00', emissiveIntensity: 0.4, roughness: 0.5 }), scene).position.set(PLAZA_STONE.x, PLAZA_H + 0.35, PLAZA_STONE.z);
 const plazaTag = makeTag('soomin007의 게임 섬', `직접 만든 게임 ${ORDER.length}개가 봉우리마다 하나씩 있습니다`, 'name sign');
+// 폰에서는 이 이름판 대신 머리글 아래 글(#lead)이 같은 말을 한다
+$('leadSub').textContent = `직접 만든 게임 ${ORDER.length}개가 봉우리마다 하나씩 있습니다.`;
 plazaTag.pos.set(PLAZA_STONE.x, PLAZA_H + 2.5, PLAZA_STONE.z);
 const allTags = [...regions.map(r => r.tag), plazaTag];
 
@@ -1859,6 +1875,8 @@ function clearLit() {
     paintLit(reg);
   }
   saveLit();
+  // 광장에서 기록을 지우면 둘러보기 버튼도 처음으로 돌린다
+  if (!entry.hidden && !$('bStart').hidden) paintStart();
 }
 
 // ---------- 소리 (파일 없이 브라우저에서 만든다) ----------
@@ -2240,8 +2258,9 @@ function showEntry(html) {
   dayCard.hidden = true;
   entry.hidden = false;
   $('hint').innerHTML = html || HINT;
-  // 둘러보기 시작 버튼은 광장에 서 있을 때만 보인다. 어디로 가는 중일 때는 안내 문구만 둔다
+  // 둘러보기 버튼은 광장에 서 있을 때만 보인다. 어디로 가는 중일 때는 안내 문구만 둔다. 글은 어디까지 봤는지에 따라 바뀐다
   $('bStart').hidden = Boolean(html);
+  if (!html) paintStart();
   measureUI();
 }
 
@@ -2572,6 +2591,44 @@ function leaveDoor() {
 }
 
 // 이웃한 봉우리의 첫 칸으로
+// 둘러보는 순서: 게임을 만든 순서(일지의 가장 이른 날짜). 일지가 없는 게임은 섬의 순서대로 뒤에 둔다.
+// 첫 봉우리는 2025년 6월의 Be the Bee 라서, 폰으로 들어온 사람도 첫 전시실 끝에서 게임을 해 볼 수 있다
+// (섬의 순서로 첫 봉우리인 Eyes on You 는 14일로 가장 길고 PC 전용이었다)
+const madeAt = reg => {
+  let first = Infinity;
+  for (const e of logs[reg.g.id]?.entries || []) {
+    const m = e.date.match(/(\d{4})년\s*(\d{1,2})월(?:\s*(\d{1,2})일)?/);
+    if (m) first = Math.min(first, +m[1] * 10000 + +m[2] * 100 + +(m[3] || 0));
+  }
+  return first;
+};
+const TOUR = regions.map(r => r.i).sort((a, b) => madeAt(regions[a]) - madeAt(regions[b]) || a - b);
+
+// 광장의 둘러보기 버튼이 갈 곳: 만든 순서에서 아직 다 보지 않은 첫 봉우리의, 아직 안 본 첫날.
+// 다 봤으면 처음부터 다시. 버튼이 늘 '첫 봉우리부터'였을 때는 한 봉우리를 다 보고 내려와도 처음으로 돌려보냈다(known-issues #44)
+function tourStop() {
+  const begun = regions.some(r => r.lit.size);
+  for (const r of TOUR) {
+    const reg = regions[r];
+    if (done(reg)) continue;
+    let s = 1;
+    while (s < reg.n && reg.lit.has(s)) s++;
+    return { at: { r, s }, label: begun ? `이어서 <span class="nw">${esc(reg.g.title)}</span> 둘러보기` : `<span class="nw">${esc(reg.g.title)}부터</span> 둘러보기` };
+  }
+  return { at: { r: TOUR[0], s: 1 }, label: `<span class="nw">${esc(regions[TOUR[0]].g.title)}부터</span> 다시 둘러보기` };
+}
+
+// 둘러보기 버튼의 글과 색. 색은 데려갈 봉우리의 색이라, 그 봉우리 이름표 테두리와 이어져 보인다.
+// 광장으로 돌아와도 마지막에 들른 봉우리의 색이 남아 버튼이 엉뚱한 색이었다
+function paintStart() {
+  const t = tourStop();
+  $('bStart').innerHTML = t.label;
+  setAccent(regions[t.at.r].g.color);
+}
+
+// 꼭대기 카드의 '다음 봉우리'는 둘러보는 순서를 따른다. 좌우 화살표 키는 섬에서 이웃한 봉우리로 간다(nextLand)
+const tourNext = r => ({ r: TOUR[(TOUR.indexOf(r) + 1) % TOUR.length], s: 1 });
+
 function nextLand(d = 1) {
   const n = regions.length;
   const at = walk.queue || walk.dest || walk.at;
@@ -2707,8 +2764,8 @@ canvas.addEventListener('wheel', e => {
 
 $('bPlay').addEventListener('click', enterGame);
 $('bLog').addEventListener('click', () => openLog(regions[state.i].g.id));
-$('bNext').addEventListener('click', () => nextLand(1));
-$('bStart').addEventListener('click', () => travel({ r: 0, s: 1 }));
+$('bNext').addEventListener('click', () => travel(tourNext(state.i)));
+$('bStart').addEventListener('click', () => travel(tourStop().at));
 $('bHome').addEventListener('click', () => travel(PLAZA));
 $('bUp').addEventListener('click', () => climb(1));
 $('bDown').addEventListener('click', () => { if (state.mode === 'step' && state.s > 1) climb(-1); });
@@ -2854,7 +2911,8 @@ function loop() {
     }
   }
   // 광장 이름판은 섬 전체를 볼 때만 보인다. 땅에 다가가면 화면을 가리지 않게 사라진다
-  const plazaGoal = (state.mode === 'overview' ? 1 : 0) * (introDone ? 1 : THREE.MathUtils.clamp((intro - 1.4) / 0.4, 0, 1));
+  // 폰(600px 이하)에서는 띄우지 않는다. 섬 한가운데를 덮어서, 같은 말을 머리글 아래 글(#lead)로 옮겼다
+  const plazaGoal = (state.mode === 'overview' && innerWidth > 600 ? 1 : 0) * (introDone ? 1 : THREE.MathUtils.clamp((intro - 1.4) / 0.4, 0, 1));
   plazaTag.alpha += (plazaGoal - plazaTag.alpha) * Math.min(1, raw * 6);
   if (DRAW) draw();
   // 이름표는 화면 위 글자라 카메라와 상관없이 늘 같은 크기로 또렷하다. 위치만 이번 프레임의 카메라로 옮긴다
