@@ -153,7 +153,6 @@
     font: inherit; font-size: 13.5px; font-weight: 600; color: color-mix(in srgb, var(--accent) 75%, #fff); cursor: pointer;
   }
   .exhibit .row { margin-top: 10px; }
-  .exhibit .log__title { margin-top: 2px; }
   .day__date { margin: 0; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--accent) 75%, #fff); }
   .entry + .entry { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
   /* 전시실 안내: 봉우리의 첫날 설명판 위에, 이 게임을 언제부터 며칠 동안 만들었는지와 일지 머리말을 둔다 */
@@ -161,6 +160,19 @@
   .room__title { margin: 0; font-size: 19px; line-height: 1.35; }
   .room__meta { margin: 3px 0 8px; font-size: 13px; color: var(--dim); }
   .room__lead { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--sub); }
+  /* 설명판의 글. 제목(17px)과 본문(15px)의 크기 차이가 작고 문단 사이가 8px 뿐이라 한 덩어리로 보여 읽고 싶지 않았다(사용자 지적).
+     제목을 키우고, 제목 바로 뒤 첫 문단은 밝게 두어 읽기 시작할 자리를 만들고, 본문은 글자와 줄, 문단 사이를 넓혔다.
+     WCAG 1.4.8: 문단 사이는 줄 간격의 1.5배 이상, 한중일 글은 한 줄 40자 이하, 양끝 맞춤은 쓰지 않는다. 왼쪽 맞춤은 그대로 둔다
+     (여러 줄을 가운데 맞추면 줄마다 시작하는 자리가 달라 읽기 어렵다) */
+  .exhibit { padding-left: 18px; padding-right: 18px; }
+  .exhibit .day__date { margin-bottom: 2px; }
+  .exhibit .log__title { margin-top: 2px; margin-bottom: 12px; font-size: 20px; line-height: 1.4; }
+  .exhibit .log__body { margin-bottom: 18px; font-size: 16px; line-height: 1.85; }
+  .exhibit .log__title + .log__body { color: var(--ink); }
+  .exhibit .log__quote { margin-bottom: 18px; }
+  .exhibit .entry + .entry { margin-top: 28px; padding-top: 24px; }
+  .exhibit .room__title { font-size: 21px; }
+  .exhibit .room__lead { font-size: 15.5px; line-height: 1.85; }
 
   /* 지나가는 칸의 날짜: 여러 칸을 걸어 지나갈 때 말 머리 위에 뜨고, 칸에 내려설 때마다 바뀐다. 설명판의 날짜와 같은 글씨 */
   .pass {
@@ -191,7 +203,8 @@
   @media (min-width: 900px) {
     .card { position: fixed; left: var(--pad); bottom: 20px; width: 380px; }
     /* 넓은 화면의 설명판은 머리글 아래부터 화면 아래까지 왼쪽에 세우고, 일지 전문을 그 안에서 스크롤해 읽는다 */
-    .card.exhibit { top: calc(var(--band, 52px) + 14px); height: auto; width: 400px; max-width: none; }
+    .card.exhibit { top: calc(var(--band, 52px) + 14px); height: auto; width: 440px; max-width: none; padding-left: 26px; padding-right: 26px; }
+    .card.exhibit .log__body { font-size: 16.5px; }
     .card.exhibit .exhibit__text { overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
     .card.exhibit .exhibit__more { display: none; }
   }
