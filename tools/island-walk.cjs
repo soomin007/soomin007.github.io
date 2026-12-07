@@ -1,6 +1,6 @@
 // 저니형 섬: 광장, 길의 칸, 꼭대기를 차례로 돌며 콘솔 오류와 카드, 화면을 확인한다.
-// 칸에서는 카메라가 멈춘 뒤에 그날의 글이 날 기둥 옆에 뜨는지, 꼭대기에 닿자마자 카드를 누를 수 있는지,
-// 광장으로 돌아오면 글이 사라지고 카메라가 섬 전체로 물러나는지도 본다. 게임까지 가기로 여러 칸을 지날 때는 칸마다 날짜가
+// 칸에서는 그날 일지가 설명판(#day)에 펼쳐지는지(첫날은 전시실 안내가 먼저), 폰에서 '이어 읽기'로 펼치고 접어도 카메라가 그대로인지,
+// 꼭대기에 닿자마자 카드를 누를 수 있는지, 광장으로 돌아오면 설명판이 사라지고 카메라가 섬 전체로 물러나는지도 본다. 게임까지 가기로 여러 칸을 지날 때는 칸마다 날짜가
 // 말 머리 위에 뜨는지와, 지나간 칸의 기둥에 불이 켜지는지를 본다. 카메라의 움직임 자체는 island-camera.cjs 가 잰다.
 //   node tools/island-walk.cjs <기본 주소> <스크린샷 폴더> [폭들, 쉼표로]
 // Playwright 는 Be the Bee 저장소의 것을 빌려 쓴다: NODE_PATH="<Be the Bee 저장소>/node_modules" node tools/island-walk.cjs ...
@@ -33,21 +33,22 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     // 첫 봉우리(칩) -> 첫 칸
     await page.evaluate(() => document.querySelectorAll('.chip')[0].click());
     await page.waitForFunction(() => !document.getElementById('day').hidden, null, { timeout: 20000 });
-    // 그날의 글은 카메라가 멈춘 뒤에 뜬다. 소프트웨어로 그리는 화면은 느려서, 정해진 시간 대신 글이 다 뜰 때까지 기다린다
-    const sayUp = await page.waitForFunction(() => window.__island.say.ready && window.__island.say.alpha > 0.95, null, { timeout: 20000 }).then(() => true, () => false);
+    // 카메라가 봉우리 위에 자리 잡을 때까지 기다린다. 소프트웨어로 그리는 화면은 느려서 정해진 시간 대신 멈춘 것을 본다
+    const still = await page.waitForFunction(() => window.__island.camStill(), null, { timeout: 20000 }).then(() => true, () => false);
     const d1 = await page.evaluate(() => {
-      const say = document.getElementById('say'), r = say.getBoundingClientRect(), st = getComputedStyle(say);
-      const top = Math.ceil(document.querySelector('.top').getBoundingClientRect().bottom + 12);
+      const day = document.getElementById('day'), r = day.getBoundingClientRect(), t = document.getElementById('dText');
+      const top = Math.ceil(document.querySelector('.top').getBoundingClientRect().bottom);
       return {
-        where: document.getElementById('dWhere').textContent, date: document.getElementById('sayDate').textContent, list: document.getElementById('sayList').textContent.slice(0, 80),
-        still: window.__island.camStill(), shown: st.visibility === 'visible' && +st.opacity > 0.9,
+        where: document.getElementById('dWhere').textContent, room: t.querySelector('.room__meta')?.textContent || '',
+        date: t.querySelector('.day__date')?.textContent || '', title: t.querySelector('.log__title')?.textContent || '',
+        body: t.querySelectorAll('.log__body').length,
         inside: r.left >= 19.5 && r.right <= innerWidth - 19.5 && r.top >= top && r.bottom <= innerHeight,
-        oldCard: Boolean(document.getElementById('dDate') || document.getElementById('dList'))
+        oldSay: Boolean(document.getElementById('say'))
       };
     });
-    console.log(`  첫 칸: ${d1.where} / ${d1.date} / ${d1.list}`);
-    console.log(`  카메라 ${d1.still ? '멈춤' : '움직이는 중'}, 그날의 글 ${d1.shown ? '보임' : '안 보임'}, 화면 안 ${d1.inside}, 카드에 날짜 ${d1.oldCard ? '남음' : '없음'}`);
-    if (!sayUp || !d1.still || !d1.shown || !d1.inside || d1.oldCard) fail('첫 칸의 카메라나 그날의 글');
+    console.log(`  첫 칸: ${d1.where} / 전시실 안내 "${d1.room}" / ${d1.date} / ${d1.title} / 본문 문단 ${d1.body}`);
+    console.log(`  카메라 ${still ? '멈춤' : '움직이는 중'}, 설명판 화면 안 ${d1.inside}, 날 기둥 옆 말풍선 ${d1.oldSay ? '남음' : '없음'}`);
+    if (!still || !d1.room || !d1.date || !d1.title || !d1.body || !d1.inside || d1.oldSay) fail('첫 칸의 카메라나 설명판');
     await page.screenshot({ path: `${out}/j-${w}-step1.png` });
     // 세 칸 오르기
     for (let k = 0; k < 3; k++) {
@@ -59,14 +60,30 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     const d4 = await page.evaluate(() => ({ where: document.getElementById('dWhere').textContent, lit: window.__island.regions[0].lit.size }));
     console.log(`  세 칸 뒤: ${d4.where}, 밟은 칸 ${d4.lit}`);
     await page.screenshot({ path: `${out}/j-${w}-step4.png` });
-    // 그날 일지 읽기
-    await page.click('#bRead');
-    await page.waitForTimeout(300);
-    const sh = await page.evaluate(() => ({ open: !document.getElementById('sheet').hidden, n: document.querySelectorAll('#sList li').length, all: !document.getElementById('sAll').hidden }));
-    console.log(`  그날 일지 창: ${sh.open ? '열림' : '안 열림'}, 항목 ${sh.n}, 전체 보기 버튼 ${sh.all}`);
-    if (!sh.open || !sh.n) fail('그날 일지 창');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
+    // 폰: 이어 읽기로 펼치고, Esc 로 접는다. 그동안 카메라는 움직이지 않는다(펼친 설명판은 장면 위에 덮일 뿐 빈 화면은 그대로다).
+    // PC 는 설명판이 처음부터 전문이라 '이어 읽기'가 없다
+    const cam0 = await page.evaluate(() => window.__island.camera.position.toArray());
+    const more = await page.evaluate(() => !document.getElementById('bMore').hidden);
+    if (mobile) {
+      if (!more) fail('폰 설명판에 이어 읽기가 없음');
+      else {
+        await page.click('#bMore');
+        await page.waitForTimeout(500);
+        const op = await page.evaluate(() => {
+          const t = document.getElementById('dText');
+          return { open: document.getElementById('day').classList.contains('is-open'), label: document.getElementById('bMore').textContent, scroll: getComputedStyle(t).overflowY, h: Math.round(document.getElementById('day').getBoundingClientRect().height) };
+        });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        const back = await page.evaluate(() => ({ open: document.getElementById('day').classList.contains('is-open'), mode: window.__island.state.mode }));
+        console.log(`  이어 읽기: ${op.open ? '펼침' : '안 펼침'}(${op.h}px, ${op.label}, 스크롤 ${op.scroll}), Esc 뒤 ${back.open ? '펼친 채' : '접힘'}, 상태 ${back.mode}`);
+        if (!op.open || op.scroll !== 'auto' || back.open || back.mode !== 'step') fail('이어 읽기로 펼치거나 Esc 로 접기');
+      }
+    } else if (more) fail('PC 설명판에 이어 읽기가 보임');
+    const cam1 = await page.evaluate(() => window.__island.camera.position.toArray());
+    const camMoved = Math.hypot(...cam0.map((v, k) => v - cam1[k]));
+    console.log(`  설명판을 읽는 동안 카메라 이동 ${camMoved.toFixed(3)}`);
+    if (camMoved > 0.01) fail('설명판을 펼치거나 접을 때 카메라가 움직임');
     // 게임까지 가기. 꼭대기에 닿은 순간(카메라가 게임 카드 위로 봉우리를 옮기는 도중)에도 카드와 플레이 버튼을 누를 수 있어야 한다.
     // 지나가는 칸마다 날짜가 말 머리 위에 뜨는지(좌우 여백 20px 안이고 머리글을 덮지 않는지), 지나간 칸의 기둥에 불이 모두 켜지는지도 본다.
     // 뜬 날짜 수는 그리는 속도에 따라 다르다(효과를 그리는 PC 헤드리스 화면은 한 장면에 여러 칸을 지난다). 불은 그리는 속도와 상관없다
@@ -111,9 +128,9 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     await page.click('#bHome2');
     await page.waitForFunction(() => !document.getElementById('entry').hidden && document.getElementById('hint').textContent.includes('하루'), null, { timeout: 20000 });
     await page.waitForTimeout(2600);
-    const home = await page.evaluate(() => ({ say: getComputedStyle(document.getElementById('say')).visibility, peak: window.__island.cam.peak, pitch: window.__island.want.pitch }));
-    console.log(`  광장: 그날의 글 ${home.say}, 내려다보는 봉우리 ${home.peak}, 카메라 기울기 ${home.pitch === null ? '섬 전체' : home.pitch}`);
-    if (home.say !== 'hidden' || home.peak !== -1 || home.pitch !== null) fail('광장으로 돌아왔는데 그날의 글이나 봉우리 시점이 남음');
+    const home = await page.evaluate(() => ({ day: document.getElementById('day').hidden, peak: window.__island.cam.peak, pitch: window.__island.want.pitch }));
+    console.log(`  광장: 설명판 ${home.day ? '숨김' : '남음'}, 내려다보는 봉우리 ${home.peak}, 카메라 기울기 ${home.pitch === null ? '섬 전체' : home.pitch}`);
+    if (!home.day || home.peak !== -1 || home.pitch !== null) fail('광장으로 돌아왔는데 설명판이나 봉우리 시점이 남음');
     await page.screenshot({ path: `${out}/j-${w}-home.png` });
     // 모든 칸을 밟힌 것으로 만들고 끝 창
     await page.evaluate(() => { const I = window.__island; I.regions.forEach((r, i) => { for (let s = 1; s <= r.n; s++) I.markDay(i, s); }); });

@@ -122,28 +122,32 @@
   /* 버튼은 두 칸씩 두 줄로 맞춘다. 윗줄은 이 게임(플레이, 개발 일지), 아랫줄은 섬 안 이동(다음 땅, 광장으로).
      줄바꿈에 맡기면 폰에서 마지막 버튼 하나만 아랫줄로 떨어졌다 (허브 known-issues #28) */
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-  /* 길의 칸 카드: 몇 번째 칸인지와 버튼. 그날의 날짜와 일지 제목은 날 기둥 옆에 띄운다(.say) */
   .day__where { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
   .day__where b { font-weight: 600; color: color-mix(in srgb, var(--accent) 75%, #fff); }
   .row > .btn--play:has(+ [hidden]) { grid-column: 1 / -1; }
+  /* 설명판: 칸에 서면 그날 일지를 펼쳐 놓은 기록처럼 읽는다. 전시물 앞의 설명판처럼 늘 같은 자리에 뜨고, 그동안 카메라는 움직이지 않는다.
+     폰에서는 높이를 고정해 첫 문단쯤까지 보이고 '이어 읽기'로 펼친다. 높이가 날마다 달라지면 빈 화면이 바뀌어 카메라가 다시 움직인다(known-issues #38) */
+  .exhibit { display: flex; flex-direction: column; height: clamp(250px, 41dvh, 350px); }
+  .exhibit__text { flex: 1; min-height: 0; margin-top: 8px; overflow: hidden; outline: none; }
+  .exhibit.is-open { height: calc(100dvh - var(--band, 52px) - 10px - max(16px, env(safe-area-inset-bottom))); }
+  .exhibit.is-open .exhibit__text { overflow-y: auto; overscroll-behavior: contain; }
+  /* 접힌 설명판에서 글이 넘치면 아래쪽을 옅게 지워, 줄 중간에서 잘린 글자 대신 이어지는 글이 있다는 것을 보인다 */
+  .exhibit__text.is-clip { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent); }
+  .exhibit__more {
+    align-self: flex-start; margin-top: 6px; padding: 4px 0; border: 0; background: none;
+    font: inherit; font-size: 13.5px; font-weight: 600; color: color-mix(in srgb, var(--accent) 75%, #fff); cursor: pointer;
+  }
+  .exhibit .row { margin-top: 10px; }
+  .exhibit .log__title { margin-top: 2px; }
+  .day__date { margin: 0; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--accent) 75%, #fff); }
+  .entry + .entry { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  /* 전시실 안내: 봉우리의 첫날 설명판 위에, 이 게임을 언제부터 며칠 동안 만들었는지와 일지 머리말을 둔다 */
+  .room { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .room__title { margin: 0; font-size: 19px; line-height: 1.35; }
+  .room__meta { margin: 3px 0 8px; font-size: 13px; color: var(--dim); }
+  .room__lead { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--sub); }
 
-  /* 그날의 글: 말이 선 칸의 날 기둥 옆에 날짜와 일지 제목을 띄운다. 이름표처럼 화면 위 글자로 그리고
-     위치만 기둥을 따라가게 해서 폰에서도 또렷하다 (허브 known-issues #27). 하늘과 땅 어디에 놓여도 읽히게 어두운 바탕을 깐다 */
-  .say {
-    position: fixed; left: 0; top: 0;
-    width: max-content; max-width: min(300px, calc(100vw - 2 * var(--pad)));
-    padding: 10px 14px 12px; border: 1.5px solid var(--c, var(--line)); border-radius: 12px;
-    background: rgba(11, 12, 15, .9); visibility: hidden; pointer-events: none;
-  }
-  .say p { margin: 0; }
-  .say__date { font-size: 13px; font-weight: 600; line-height: 1.4; color: color-mix(in srgb, var(--c, #fff) 75%, #fff); }
-  .say__title { padding-top: 3px; font-size: 16px; font-weight: 700; line-height: 1.4; letter-spacing: -.01em; color: var(--ink); }
-  .say__first { padding-top: 5px; font-size: 14px; line-height: 1.6; color: var(--sub); }
-  @media (min-width: 900px) {
-    .say { max-width: 340px; padding: 12px 16px 14px; }
-    .say__title { font-size: 17px; }
-  }
-  /* 지나가는 칸의 날짜: 여러 칸을 걸어 지나갈 때 말 머리 위에 뜨고, 칸에 내려설 때마다 바뀐다. 그날의 글 첫 줄과 같은 글씨 */
+  /* 지나가는 칸의 날짜: 여러 칸을 걸어 지나갈 때 말 머리 위에 뜨고, 칸에 내려설 때마다 바뀐다. 설명판의 날짜와 같은 글씨 */
   .pass {
     position: fixed; left: 0; top: 0; margin: 0; width: max-content;
     padding: 5px 10px 6px; border: 1.5px solid var(--c, var(--line)); border-radius: 10px;
@@ -171,6 +175,10 @@
   /* 넓은 화면에서는 카드를 왼쪽에 세우고, 섬은 오른쪽 빈 곳 가운데에 둔다 */
   @media (min-width: 900px) {
     .card { position: fixed; left: var(--pad); bottom: 20px; width: 380px; }
+    /* 넓은 화면의 설명판은 머리글 아래부터 화면 아래까지 왼쪽에 세우고, 일지 전문을 그 안에서 스크롤해 읽는다 */
+    .card.exhibit { top: calc(var(--band, 52px) + 14px); height: auto; width: 400px; max-width: none; }
+    .card.exhibit .exhibit__text { overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
+    .card.exhibit .exhibit__more { display: none; }
   }
 
   .play {
@@ -265,7 +273,6 @@
 <body>
 <canvas class="stage" id="stage" aria-label="게임 섬 지도 3D 화면"></canvas>
 <div class="names" id="names" aria-hidden="true"></div>
-<div class="say" id="say"><p class="say__date" id="sayDate"></p><div id="sayList"></div></div>
 <div class="band" aria-hidden="true"></div>
 
 <header class="top">
@@ -296,11 +303,13 @@
       <button class="btn" id="bHome" type="button">광장으로</button>
     </div>
   </section>
-  <section class="card" id="day" hidden>
+  <section class="card exhibit" id="day" hidden aria-labelledby="dWhere">
     <p class="day__where" id="dWhere"></p>
+    <div class="exhibit__text" id="dText" tabindex="0"></div>
+    <button class="exhibit__more" id="bMore" type="button" aria-controls="dText">이어 읽기</button>
     <div class="row">
-      <button class="btn btn--play" id="bUp" type="button">다음 칸</button>
-      <button class="btn" id="bRead" type="button">그날 일지 읽기</button>
+      <button class="btn" id="bDown" type="button">이전 날</button>
+      <button class="btn btn--play" id="bUp" type="button">다음 날</button>
       <button class="btn" id="bTop" type="button">게임까지 가기</button>
       <button class="btn" id="bHome2" type="button">광장으로</button>
     </div>
@@ -515,7 +524,7 @@ import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftS
    - 육각 타일로 된 섬 하나에, 게임마다 그 게임 세계를 닮은 봉우리를 하나씩 세운다
    - 광장에서 봉우리 꼭대기까지 감아 오르는 길의 칸 하나가 그 게임의 개발 일지를 쓴 하루다.
      일지를 오래 쓴 게임일수록 길이 길고 봉우리가 높다
-   - 말은 한 칸씩 오르고, 칸에 설 때마다 그날의 일지 제목이 뜬다. 밟은 칸의 기둥은 불이 켜진 채 남고,
+   - 말은 한 칸씩 오르고, 칸에 설 때마다 그날 일지가 설명판에 펼쳐진다. 밟은 칸의 기둥은 불이 켜진 채 남고,
      한 길의 칸을 모두 밟으면 꼭대기에 불이 켜진다. 언제든 꼭대기로 바로 갈 수 있다(게임을 막지 않는다)
    - 꼭대기에서 플레이를 누르면 카메라가 그 땅의 입구로 들어가고, 게임이 화면 전체를 채운다
 
@@ -1528,10 +1537,6 @@ const plazaTag = makeTag('soomin007의 게임 섬', `직접 만든 게임 ${ORDE
 plazaTag.pos.set(PLAZA_STONE.x, PLAZA_H + 2.5, PLAZA_STONE.z);
 const allTags = [...regions.map(r => r.tag), plazaTag];
 
-// 그날의 글: 말이 선 칸의 날 기둥 옆에 날짜와 일지 제목을 띄운다. 이름표와 같은 방식이고, 크기는 글이 바뀔 때만 잰다
-// ready 는 카메라가 멈춰서 띄워도 되는지다. 칸에 내려설 때마다 처음으로 돌린다
-const say = { el: $('say'), pos: new THREE.Vector3(), alpha: 0, x: 0, y: 0, w: 0, h: 0, on: false, ready: false };
-
 // 이름표 크기는 글꼴과 화면 폭에 따라 정해지므로, 처음과 창 크기나 글꼴이 바뀔 때만 잰다
 let topLine = 0, bandLine = 0;
 function measureTags() {
@@ -1541,10 +1546,9 @@ function measureTags() {
   }
   const bottom = document.querySelector('.top').getBoundingClientRect().bottom;
   topLine = bottom + 8;
-  // 화면에 띄우는 글(그날의 글, 지나가는 칸의 날짜)과 봉우리는 테두리 있는 '섬 소개' 버튼보다 아래에 둔다
+  // 화면에 띄우는 글(지나가는 칸의 날짜)과 봉우리는 테두리 있는 '섬 소개' 버튼보다 아래에 둔다
   bandLine = Math.ceil(bottom + 12);
   document.documentElement.style.setProperty('--band', bandLine + 'px');
-  measureSay();
 }
 measureTags();
 document.fonts.addEventListener('loadingdone', measureTags);
@@ -1586,51 +1590,15 @@ function tagAt(x, y) {
 }
 
 const pp = new THREE.Vector3();
-function measureSay() {
-  say.w = say.el.offsetWidth;
-  say.h = say.el.offsetHeight;
-}
-// 기둥 머리에서 말의 반대쪽으로 비켜 서고, 말의 머리보다 위에 둔다. 머리글과 아래 카드, PC 왼쪽 카드와는 겹치지 않게 민다.
-// 말이 화면 위쪽에 있어 머리 위에 자리가 없으면 발치 아래에 둔다. 머리글 바로 아래까지 밀어 올리면 글이 말을 덮었다
-// (봉우리를 남쪽에서 내려다보면 북쪽에서 시작하는 Be the Bee 의 첫 칸이 화면 맨 위에 온다)
-function placeSay() {
-  tp.copy(say.pos).project(camera);
-  const show = say.alpha > 0.01 && tp.z < 1;
-  if (show !== say.on) {
-    say.el.style.visibility = show ? 'visible' : 'hidden';
-    say.on = show;
-  }
-  if (!show) return;
-  const W = innerWidth, H = innerHeight, r = devicePixelRatio || 1;
-  const ax = ((tp.x + 1) / 2) * W, ay = ((1 - tp.y) / 2) * H;
-  pp.copy(pawn.position);
-  pp.y += 1.0;
-  pp.project(camera);
-  const px = ((pp.x + 1) / 2) * W, head = ((1 - pp.y) / 2) * H;
-  const lo = Math.max(PAD, ui.tx), hi = Math.max(lo, W - PAD - say.w);
-  const x = ax >= px ? ax + 12 : ax - 12 - say.w;
-  const ceil = bandLine + 8, floor = H - ui.ty - 6 - say.h;
-  say.x = Math.round(Math.min(Math.max(x, lo), hi) * r) / r;
-  let y = Math.min(ay, head) - say.h - 12;
-  if (y < ceil) {
-    pp.copy(pawn.position).project(camera);
-    const below = Math.max(ay, ((1 - pp.y) / 2) * H) + 12;
-    y = below <= floor ? below : ceil;
-  }
-  say.y = Math.round(Math.min(Math.max(y, ceil), Math.max(ceil, floor)) * r) / r;
-  say.el.style.transform = `translate(${say.x}px, ${say.y}px)`;
-  say.el.style.opacity = say.alpha.toFixed(3);
-}
-
 // 지나가는 칸의 날짜: 말이 여러 칸을 걸어 지나갈 때, 칸에 내려설 때마다 그날의 날짜를 말 머리 위에 띄운다.
 // 말이 멈춘 칸에만 글을 띄우면, 꼭대기까지 오르는 동안 지나간 날이 하나도 보이지 않았다.
 // 날 기둥 위에 띄웠더니 카메라가 다음 칸으로 돌아서면서 기둥이 0.3초 만에 화면 밖으로 나갔고,
 // 화면 끝에 붙잡아 두면 앞 칸들의 날짜가 끝에 쌓였다. 말은 늘 화면 안에 있으니, 말 머리 위 한 자리에서 날짜만 바꾼다.
-// 그날의 글 바로 앞에 끼워서, 머리글과 카드, 소개 창보다 아래에 그려지게 한다
+// 머리글 뒤 띠 바로 앞에 끼워서, 띠와 머리글, 카드, 소개 창보다 아래에 그려지게 한다
 const pass = { el: document.createElement('p'), alpha: 0, until: 0, on: false, w: 0, h: 0 };
 pass.el.className = 'pass';
 pass.el.setAttribute('aria-hidden', 'true');
-say.el.before(pass.el);
+document.querySelector('.band').before(pass.el);
 function flashDate(r, text) {
   pass.el.textContent = text;
   pass.el.style.setProperty('--c', regions[r].g.color);
@@ -1640,7 +1608,7 @@ function flashDate(r, text) {
   pass.until = performance.now() + 750;
 }
 // 말 머리 위 가운데에 둔다. 걸음의 깡충 뛰는 높이는 빼서 글자가 위아래로 흔들리지 않게 한다.
-// 머리글과 아래 카드, PC 왼쪽 카드와는 겹치지 않게 민다. 걸음이 끝나면 곧 사라져 그날의 글과 겹치지 않는다
+// 머리글과 아래 카드, PC 왼쪽 카드와는 겹치지 않게 민다. 걸음이 끝나면 곧 사라진다
 function placePass(dt) {
   const goal = walk.dest && performance.now() < pass.until ? 1 : 0;
   pass.alpha += (goal - pass.alpha) * Math.min(1, dt * (goal ? 16 : 10));
@@ -1688,7 +1656,7 @@ function buildPosts(reg) {
       m.userData = { kind: 'post', r: reg.i, s: k + 1 };
       pickables.push(m);
     }
-    const post = { grp, cap };
+    const post = { grp, cap, head };
     posts.push(post);
     return post;
   });
@@ -1839,8 +1807,21 @@ function saveLit() {
   try { localStorage.setItem(LIT_KEY, JSON.stringify(Object.fromEntries(regions.map(r => [r.g.id, [...r.lit]])))); } catch (e) { /* 저장 못 해도 이번 방문에는 남는다 */ }
 }
 const done = reg => reg.lit.size >= reg.n;
+// 지금 말이 서서 설명판을 읽는 칸의 기둥. 전시물에 조명을 주듯 이 기둥만 더 밝고 크게 켠다
+const CUR = 6;
+let curPost = null, curReg = null;
+function setCurrent(r, s) {
+  const prev = curReg;
+  curPost = r >= 0 && s >= 1 && s <= regions[r].n ? regions[r].posts[s - 1] : null;
+  curReg = curPost ? regions[r] : null;
+  if (prev && prev !== curReg) paintLit(prev);
+  if (curReg) paintLit(curReg);
+}
 function paintLit(reg) {
-  reg.posts.forEach((post, k) => { post.cap.emissiveIntensity = reg.lit.has(k + 1) ? LIT : DIM; });
+  reg.posts.forEach((post, k) => {
+    post.cap.emissiveIntensity = post === curPost ? CUR : reg.lit.has(k + 1) ? LIT : DIM;
+    post.head.scale.setScalar(post === curPost ? 1.45 : 1);
+  });
   const on = done(reg);
   reg.beacon.on = on;
   reg.beacon.flame.visible = on;
@@ -2045,7 +2026,8 @@ function updateRig(dt) {
 }
 
 // 카메라가 가려는 자리에 다 와서 멈췄는지. 화면에서 3px 남짓 남으면 멈춘 것으로 본다.
-// 그날의 글은 이때부터 띄운다. 움직이는 화면에 띄운 글은 읽히지 않았다(known-issues #36)
+// 검사 도구가 카메라가 다 와서 멈췄는지 볼 때 쓴다. 움직이는 화면에 띄운 글은 읽히지 않아서(known-issues #36),
+// 그날 일지는 카메라와 상관없이 늘 같은 자리에 있는 설명판에 펼친다
 function camStill() {
   eyeOf(eyeGoal, want.target, want.dist, want.yaw, want.pitch ?? autoPitch(want.dist));
   return camera.position.distanceTo(eyeGoal) < 0.06 && rig.target.distanceTo(want.target) < 0.06
@@ -2220,6 +2202,8 @@ function dockRoom() {
 // 그날 카드보다 낮거나(폰) 아래에 깔려서(PC), 칸에 내려서며 그날 카드로 바뀔 때 빈 화면이 달라져 카메라가 한 번 더 움직였다
 // (광장에서 봉우리로 갈 때 폰에서 다 와 가던 카메라가 15px 남짓 되돌아갔다)
 function measureUI() {
+  // 폰에서 설명판을 펼쳐 읽는 동안에는 빈 화면을 접힌 설명판 기준 그대로 둔다. 펼칠 때마다 카메라가 물러서지 않게 한다
+  if (!dayCard.hidden && dayCard.classList.contains('is-open') && innerWidth < 900) return;
   const now = dockRoom();
   ui.tx = now.tx;
   ui.ty = now.ty;
@@ -2231,11 +2215,14 @@ function measureUI() {
 // 그날 카드를 그 봉우리에서 가장 긴 글로 잠깐 채워 가리는 자리를 잰다. 그리기 전에 되돌려 놓아 화면에는 보이지 않는다
 function dayRoom(r) {
   const reg = regions[r], where = $('dWhere'), text = where.innerHTML, was = [entry.hidden, card.hidden, dayCard.hidden];
-  where.innerHTML = `<b>${esc(reg.g.title)}</b> 가는 길, <span class="nw">${reg.n}칸 가운데</span> <span class="nw">${reg.n}번째 칸</span>`;
+  const open = dayCard.classList.contains('is-open');
+  where.innerHTML = dayWhere(reg, reg.n);
   entry.hidden = card.hidden = true;
   dayCard.hidden = false;
+  dayCard.classList.remove('is-open');
   const room = dockRoom();
   where.innerHTML = text;
+  dayCard.classList.toggle('is-open', open);
   [entry.hidden, card.hidden, dayCard.hidden] = was;
   return room;
 }
@@ -2304,34 +2291,88 @@ function showCard(i) {
   measureUI();
 }
 
-// 길의 칸: 아래 카드에는 몇 번째 칸인지만 쓰고, 그날의 날짜와 일지 제목은 그 칸의 날 기둥 옆에 띄운다.
-// 일지가 하나뿐인 날은 첫 문장도 붙인다
+// 설명판 첫 줄: 어느 봉우리의 몇 번째 날인지
+const dayWhere = (reg, s) => `<b>${esc(reg.g.title)}</b> 일지, <span class="nw">${reg.n}일 가운데</span> <span class="nw">${s}번째 날</span>`;
+
+// 일지 날짜들에서 만든 기간을 연월로 뽑는다. "2026년 7월 14일 ~ 9월 15일"처럼 끝 쪽에 연도가 없으면 앞의 연도를 쓴다
+function monthSpan(entries) {
+  let lo = Infinity, hi = -Infinity;
+  for (const e of entries) {
+    const [a, b = ''] = e.date.split('~');
+    const m = a.match(/(\d{4})년\s*(\d{1,2})월/);
+    if (!m) continue;
+    const ey = b.match(/(\d{4})년/), em = b.match(/(\d{1,2})월/);
+    lo = Math.min(lo, +m[1] * 100 + +m[2]);
+    hi = Math.max(hi, (ey ? +ey[1] : +m[1]) * 100 + (em ? +em[1] : +m[2]));
+  }
+  if (lo > hi) return '';
+  const ym = v => `${Math.floor(v / 100)}년 ${v % 100}월`;
+  if (lo === hi) return ym(lo);
+  return `${ym(lo)}부터 ${Math.floor(lo / 100) === Math.floor(hi / 100) ? `${hi % 100}월` : ym(hi)}까지`;
+}
+
+// 전시실 안내: 봉우리의 첫날 설명판 위에 둔다. 이 게임을 언제부터 며칠 동안 만들었는지와 일지 머리말
+function roomIntro(reg) {
+  const log = logs[reg.g.id], span = monthSpan(log.entries);
+  return `<div class="room"><h2 class="room__title">${esc(reg.g.title)}</h2>`
+    + `<p class="room__meta">${span ? `<span class="nw">${span},</span> ` : ''}<span class="nw">${reg.n}일의 기록</span></p>`
+    + (log.lead ? `<p class="room__lead">${esc(log.lead)}</p>` : '') + '</div>';
+}
+
+// 길의 칸: 그날 일지를 설명판(#day)에 펼친다. 날짜, 일지 제목, 본문 순서이고, 같은 날 쓴 일지가 여럿이면 차례로 잇는다.
+// 날 기둥 옆에 날짜와 제목만 띄우고 본문은 따로 여는 창에서 읽게 했더니, 전시물 앞에서 설명판을 읽기보다 서류를 펼치는 쪽에 가까웠다
+const dText = $('dText'), bMore = $('bMore');
 function showDay(r, s) {
   const reg = regions[r], g = reg.g, day = reg.days?.[s - 1];
   stopPreview();
   setAccent(g.color);
-  $('dWhere').innerHTML = `<b>${esc(g.title)}</b> 가는 길, <span class="nw">${reg.n}칸 가운데</span> <span class="nw">${s}번째 칸</span>`;
-  say.el.style.setProperty('--c', g.color);
+  $('dWhere').innerHTML = dayWhere(reg, s);
   if (day) {
     const items = day.items.map(n => logs[g.id].entries[n]);
-    $('sayDate').textContent = day.date;
-    $('sayList').innerHTML = items.map(e => `<p class="say__title">${wrapKo(e.title)}</p>`).join('')
-      + (items.length === 1 && items[0].first ? `<p class="say__first">${wrapKo(items[0].first, 16)}</p>` : '');
+    dText.innerHTML = (s === 1 ? roomIntro(reg) : '') + `<p class="day__date">${esc(day.date)}</p>`
+      + items.map(e => `<article class="entry">${e.date !== day.date ? `<p class="day__date">${esc(e.date)}</p>` : ''}`
+        + `<h3 class="log__title">${esc(e.title)}</h3>${e.html}</article>`).join('');
+    bindKo(dText);
   } else {
-    $('sayDate').textContent = '';
-    $('sayList').innerHTML = '<p class="say__first">이 게임의 일지를 <span class="nw">불러오지 못했습니다.</span></p>';
+    dText.innerHTML = '<p class="log__body">이 게임의 일지를 <span class="nw">불러오지 못했습니다.</span></p>';
   }
-  $('sayDate').hidden = !day;
-  say.pos.copy(reg.posts[s - 1].grp.position);
-  say.pos.y += 0.62;
-  say.ready = false;
-  measureSay();
-  $('bRead').hidden = !day;
-  $('bUp').textContent = s < reg.n ? '다음 칸' : '꼭대기로';
+  dText.scrollTop = 0;
+  $('bUp').textContent = s < reg.n ? '다음 날' : '꼭대기로';
+  $('bDown').disabled = s <= 1;
   entry.hidden = true;
   card.hidden = true;
   dayCard.hidden = false;
+  fitMore();
   measureUI();
+}
+
+// 설명판의 일지 글은 게임 소개 페이지에서 그대로 가져와서, 그 페이지와 폭이 달라 구절 중간에서 꺾였다(390 폭에서 46칸에 83곳).
+// 글 노드마다 wrapKo 와 같은 규칙으로 끊기면 안 되는 낱말을 묶는다. 본문 안의 강조나 이미 묶어 둔 .nw 는 그대로 둔다
+function bindKo(root) {
+  const nodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) if (n.data.trim() && !n.parentElement.closest('.nw')) nodes.push(n);
+  for (const n of nodes) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = (/^\s/.test(n.data) ? ' ' : '') + wrapKo(n.data, 15) + (/\s$/.test(n.data) ? ' ' : '');
+    n.replaceWith(tpl.content);
+  }
+}
+
+// 폰의 접힌 설명판에서 글이 넘칠 때만 '이어 읽기'를 보인다. 넓은 화면은 설명판 안에서 바로 스크롤한다
+function fitMore() {
+  const open = dayCard.classList.contains('is-open');
+  bMore.textContent = open ? '접기' : '이어 읽기';
+  bMore.setAttribute('aria-expanded', String(open));
+  const fits = dText.scrollHeight <= dText.clientHeight + 2;
+  bMore.hidden = innerWidth >= 900 || (!open && fits);
+  dText.classList.toggle('is-clip', innerWidth < 900 && !open && !fits);
+}
+function openText(on) {
+  dayCard.classList.toggle('is-open', on);
+  dText.scrollTop = 0;
+  fitMore();
+  if (on) dText.focus({ preventScroll: true });
 }
 
 ORDER.forEach(g => {
@@ -2361,6 +2402,9 @@ function travel(to) {
   }
   walk.pts = route(walk.at, to);
   walk.hop = HOP;
+  // 말이 떠나면 그 칸 기둥의 조명을 끈다. 다른 봉우리나 광장으로 가면 펼쳐 둔 설명판도 접는다
+  setCurrent(-1, 0);
+  if (to.r !== walk.at.r) dayCard.classList.remove('is-open');
   walk.i = 0;
   walk.t = 0;
   walk.dest = to;
@@ -2406,6 +2450,8 @@ function arrive() {
   }
   walk.queue = null;
   const at = walk.at;
+  setCurrent(at.r, at.r >= 0 ? at.s : 0);
+  if (at.r < 0 || at.s > regions[at.r].n) dayCard.classList.remove('is-open');
   if (at.r < 0) {
     state.mode = 'overview';
     state.i = -1;
@@ -2568,17 +2614,9 @@ async function openLog(id) {
   openSheet(regions.find(r => r.g.id === id).g, log.lead, log.entries.map(logItem).join(''), false);
 }
 
-// 칸 하나(그날 쓴 일지만)
-function openDay(r, s) {
-  const reg = regions[r], day = reg.days?.[s - 1];
-  if (!day) return;
-  const log = logs[reg.g.id];
-  openSheet(reg.g, `${reg.n}칸 가운데 ${s}번째 칸, ${day.date}`, day.items.map(n => logItem(log.entries[n], n)).join(''), true);
-}
-
 function closeSheet() {
   sheet.hidden = true;
-  (state.mode === 'step' ? $('bRead') : state.mode === 'region' ? $('bLog') : null)?.focus();
+  (state.mode === 'step' ? $('bUp') : state.mode === 'region' ? $('bLog') : null)?.focus();
 }
 
 // ---------- 입력 ----------
@@ -2660,7 +2698,8 @@ $('bLog').addEventListener('click', () => openLog(regions[state.i].g.id));
 $('bNext').addEventListener('click', () => nextLand(1));
 $('bHome').addEventListener('click', () => travel(PLAZA));
 $('bUp').addEventListener('click', () => climb(1));
-$('bRead').addEventListener('click', () => openDay(state.i, state.s));
+$('bDown').addEventListener('click', () => { if (state.mode === 'step' && state.s > 1) climb(-1); });
+bMore.addEventListener('click', () => openText(!dayCard.classList.contains('is-open')));
 $('bTop').addEventListener('click', () => { const at = walk.dest || walk.at; if (at.r >= 0) travel(topAt(at.r)); });
 $('bHome2').addEventListener('click', () => travel(PLAZA));
 $('bExit').addEventListener('click', exitGame);
@@ -2688,7 +2727,11 @@ addEventListener('keydown', e => {
   else if (k === 'ArrowUp' || k === 'w' || k === 'W') climb(1);
   else if (k === 'ArrowDown' || k === 's' || k === 'S') climb(-1);
   else if (k === 'Enter' && state.mode === 'region' && document.activeElement === document.body) enterGame();
-  else if (k === 'Escape') travel(PLAZA);
+  else if (k === 'Escape') {
+    // 폰에서 설명판을 펼쳐 읽던 중이면 먼저 접는다. 바로 광장으로 가 버리면 읽던 자리를 잃는다
+    if (!dayCard.hidden && dayCard.classList.contains('is-open')) openText(false);
+    else travel(PLAZA);
+  }
 });
 
 // ---------- 그리기 ----------
@@ -2800,17 +2843,11 @@ function loop() {
   // 광장 이름판은 섬 전체를 볼 때만 보인다. 땅에 다가가면 화면을 가리지 않게 사라진다
   const plazaGoal = (state.mode === 'overview' ? 1 : 0) * (introDone ? 1 : THREE.MathUtils.clamp((intro - 1.4) / 0.4, 0, 1));
   plazaTag.alpha += (plazaGoal - plazaTag.alpha) * Math.min(1, raw * 6);
-  // 그날의 글은 칸에 서 있고 카메라가 다 멈춘 뒤에 띄운다. 다음 칸으로 뛰면 빨리 걷고, 내려앉은 뒤 천천히 띄운다.
-  // 한 번 뜬 글은 끌어서 돌아보는 동안에도 그대로 둔다
-  if (state.mode === 'step' && !say.ready && camStill()) say.ready = true;
-  const sayGoal = state.mode === 'step' && say.ready ? 1 : 0;
-  say.alpha += (sayGoal - say.alpha) * Math.min(1, raw * (sayGoal ? 5 : 14));
   if (DRAW) draw();
   // 이름표는 화면 위 글자라 카메라와 상관없이 늘 같은 크기로 또렷하다. 위치만 이번 프레임의 카메라로 옮긴다
   camera.updateMatrixWorld();
   for (const reg of regions) placeTag(reg.tag, false);
   placeTag(plazaTag, true);
-  placeSay();
   placePass(raw);
 }
 
@@ -2824,8 +2861,6 @@ function settle() {
   rig.pitch = want.pitch ?? autoPitch(want.dist);
   rig.v.target.set(0, 0, 0);
   rig.v.dist = rig.v.yaw = rig.v.pitch = 0;
-  say.ready = state.mode === 'step';
-  say.alpha = say.ready ? 1 : 0;
 }
 
 function resize() {
@@ -2835,6 +2870,7 @@ function resize() {
     composer.setSize(innerWidth, innerHeight);
   }
   FOV = innerWidth < innerHeight ? 52 : 40;
+  if (!dayCard.hidden) fitMore();
   measureUI();
   measureTags();
   ui.x = ui.tx;
@@ -2900,11 +2936,11 @@ updateSea();
 loading.classList.add('is-done');
 renderer.setAnimationLoop(loop);
 // 검증용: 창이 가려져 그리기가 멈춰 있을 때 ?debug 로 열면 한 프레임씩 직접 돌릴 수 있다
-// jump 는 말을 그 자리에 바로 세우고 카메라까지 맞춘다(그날의 글이 놓이는 자리를 46칸 모두 잴 때 쓴다)
+// jump 는 말을 그 자리에 바로 세우고 카메라까지 맞춘다(46칸의 설명판을 모두 잴 때 쓴다)
 // camera, pawn, rig, want, camStill 은 tools/island-camera.cjs 가 프레임마다 카메라 자리를 적을 때 쓴다.
 // blocked 는 지금 카메라에서 말의 머리, 몸통, 발치, 양옆으로 광선을 쏘아 땅이나 건물에 가린 곳이 몇 군데인지 센다
 if (PARAMS.has('debug')) Object.assign(window, { __tick: loop, __posts: posts, __island: {
-  regions, state, walk, travel, climb, markDay, clearLit, showEnding, showDay, focusPeak, say, camera, pawn, rig, want, cam, camStill,
+  regions, state, walk, travel, climb, markDay, clearLit, showEnding, showDay, focusPeak, openText, camera, pawn, rig, want, cam, camStill,
   jump(at) {
     walk.dest = walk.queue = null;
     walk.at = at;

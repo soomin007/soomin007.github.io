@@ -1,11 +1,11 @@
-// 섬 카메라가 봉우리를 위에서 내려다보는 자리에 멈춰 있는지, 그날의 글이 카메라가 멈춘 뒤에 뜨는지 잰다(known-issues #36, #38).
-// 1. 옮겨 가기: 시계를 멈춘 채(Playwright 의 page.clock) 0.032초씩 넘기며 카메라 자리와 그날의 글 자리를 적는다.
+// 섬 카메라가 봉우리를 위에서 내려다보는 자리에 멈춰 있는지, 그날 일지를 펼치는 설명판(#day)이 제자리에 있는지 잰다(known-issues #36, #38).
+// 1. 옮겨 가기: 시계를 멈춘 채(Playwright 의 page.clock) 0.032초씩 넘기며 카메라 자리와 설명판 자리를 적는다.
 //    같은 봉우리 안에서 걷는 동안 카메라가 움직이면 BAD 다(꼭대기에 닿아 게임 카드로 바뀐 뒤는 뺀다).
-//    그날의 글이 뜬 뒤 끝날 때까지 글 상자가 화면에서 4px 넘게 움직이면 BAD 다. 움직이는 화면에 띄운 글은 읽히지 않았다.
+//    설명판이 뜬 뒤 끝날 때까지 화면에서 4px 넘게 움직이면 BAD 다. 움직이는 화면에 띄운 글은 읽히지 않았다.
 //    광장에서 봉우리로 갈 때 카메라가 마지막 자리에서 거리의 0.6% 넘게(화면에서 5px 남짓) 멀어지면 BAD 다(넘치거나 되돌아오는 움직임).
 // 2. 모든 칸: 46칸과 꼭대기 다섯 곳에 말을 세우고, 카메라에서 말의 다섯 곳(머리, 몸통, 발치, 양옆)으로 광선을 쏘아 가린 곳을 센다.
 //    가린 말은 옅은 윤곽으로 보이지만, 셋 넘게 가린 칸이 폭마다 네 곳을 넘으면 BAD 다.
-//    말이 빈 화면(머리글 아래, 카드 밖) 밖에 있거나 그날의 글 상자와 겹쳐도 BAD 다.
+//    말이 빈 화면(머리글 아래, 카드 밖) 밖에 있거나 설명판에 덮여도 BAD 다.
 //   node tools/island-camera.cjs [기본 주소] [폭들, 쉼표로]
 // Playwright 는 Be the Bee 저장소의 것을 빌려 쓴다: NODE_PATH="<Be the Bee 저장소>/node_modules" node tools/island-camera.cjs ...
 // 섬은 로컬 서버(http://localhost:8130/, .claude/launch.json 의 hub)에서 연다. WebGL 은 swiftshader 로 켜고, 화면 효과와 그리기는 끈다(?nofx&nodraw).
@@ -64,7 +64,8 @@ const CASES = [
         await page.clock.runFor(32);
         const f = await page.evaluate(() => {
           const isl = window.__island;
-          return { cam: isl.camera.position.toArray(), dist: isl.rig.dist, walking: Boolean(isl.walk.dest), mode: isl.state.mode, say: isl.say.alpha, sx: isl.say.x, sy: isl.say.y };
+          const day = document.getElementById('day'), b = day.getBoundingClientRect();
+          return { cam: isl.camera.position.toArray(), dist: isl.rig.dist, walking: Boolean(isl.walk.dest), mode: isl.state.mode, day: !day.hidden, sx: b.left, sy: b.top };
         });
         f.t = t + 32;
         log.push(f);
@@ -78,10 +79,10 @@ const CASES = [
         const start = log[0].cam;
         for (const f of log) if (f.walking) still = Math.max(still, d3(f.cam, start));
       }
-      // 그날의 글이 뜬 뒤 글 상자가 움직인 거리(px)
+      // 설명판이 뜬 뒤 움직인 거리(px)
       let shown = null, drift = 0;
       for (const f of log) {
-        if (f.mode !== 'step' || f.say < 0.05) continue;
+        if (f.mode !== 'step' || !f.day) continue;
         if (!shown) shown = f;
         drift = Math.max(drift, Math.hypot(f.sx - shown.sx, f.sy - shown.sy));
       }
@@ -98,13 +99,13 @@ const CASES = [
       const land = log.find(f => !f.walking);
       const wait = shown && land ? shown.t - land.t : null;
       console.log(`  ${name}: 끝 ${end.mode}, ` + (inPeak ? `걷는 동안 카메라 ${still.toFixed(3)}, ` : '')
-        + (shown ? `글 뜬 뒤 ${drift.toFixed(1)}px, 내려선 뒤 ${wait}ms 에 뜸` : '글 없음')
+        + (shown ? `설명판 뜬 뒤 ${drift.toFixed(1)}px, 내려선 뒤 ${wait}ms 에 뜸` : '설명판 없음')
         + (from.r < 0 ? `, 되돌아옴 ${back.toFixed(2)}` : ''));
       if (end.mode === 'walking') fail(`${name}: 아직 걷는 중`);
       if (inPeak && still > 0.001) fail(`${name}: 같은 봉우리 안에서 카메라가 움직임`);
-      if (drift > 4) fail(`${name}: 그날의 글이 뜬 뒤 ${drift.toFixed(1)}px 움직임`);
+      if (drift > 4) fail(`${name}: 설명판이 뜬 뒤 ${drift.toFixed(1)}px 움직임`);
       if (back > 0.006 * end.dist) fail(`${name}: 카메라가 되돌아옴`);
-      if (end.mode === 'step' && !shown) fail(`${name}: 그날의 글이 뜨지 않음`);
+      if (end.mode === 'step' && !shown) fail(`${name}: 설명판이 뜨지 않음`);
     }
 
     // 2. 모든 칸
@@ -125,8 +126,7 @@ const CASES = [
           const wide = innerWidth >= 900;
           const free = { l: wide ? card.right : 0, r: innerWidth, t: top, b: wide ? innerHeight : dock.getBoundingClientRect().top };
           const out1 = pawn.l < free.l || pawn.r > free.r || pawn.t < free.t || pawn.b > free.b;
-          const sb = document.getElementById('say').getBoundingClientRect();
-          const cover = s <= reg.n && sb.left < pawn.r && sb.right > pawn.l && sb.top < pawn.b && sb.bottom > pawn.t;
+          const cover = s <= reg.n && card.left < pawn.r && card.right > pawn.l && card.top < pawn.b && card.bottom > pawn.t;
           out.push({ r, s, blocked: isl.blocked(), out: out1, cover });
         }
       });
@@ -137,10 +137,10 @@ const CASES = [
       const tag = `${x.r}의 ${x.s}칸`;
       if (x.blocked) { notes++; console.log(`  참고 ${tag}: 말이 ${x.blocked}/5 가림${x.blocked >= 3 ? ', 윤곽으로 보임' : ''}`); }
       if (x.out) fail(`${tag}: 말이 빈 화면 밖`);
-      if (x.cover) fail(`${tag}: 그날의 글이 말을 덮음`);
+      if (x.cover) fail(`${tag}: 설명판이 말을 덮음`);
     }
     const hidden = rows.filter(x => x.blocked >= 3).length;
-    console.log(`  칸 ${rows.length}곳: 셋 넘게 가림 ${hidden}, 가린 곳 있음 ${notes}, 화면 밖 ${rows.filter(x => x.out).length}, 글이 덮음 ${rows.filter(x => x.cover).length}`);
+    console.log(`  칸 ${rows.length}곳: 셋 넘게 가림 ${hidden}, 가린 곳 있음 ${notes}, 화면 밖 ${rows.filter(x => x.out).length}, 설명판이 덮음 ${rows.filter(x => x.cover).length}`);
     if (hidden > 4) fail(`셋 넘게 가린 칸이 ${hidden}곳`);
     if (errs.length) fail('콘솔 오류: ' + errs.join(' / '));
     await ctx.close();
