@@ -1,5 +1,6 @@
 // 저니형 섬: 광장, 길의 칸, 꼭대기를 차례로 돌며 콘솔 오류와 카드, 화면을 확인한다.
 // 칸에서는 그날 일지가 설명판(#day)에 펼쳐지는지(첫날은 전시실 안내가 먼저), 폰에서 '이어 읽기'로 펼치고 접어도 카메라가 그대로인지,
+// 광장의 '첫 봉우리부터 둘러보기'와, 광장에서 봉우리 건물을 누르면 꼭대기가 아니라 첫날로 가는지(봉우리 안에서 다시 누르면 꼭대기),
 // 꼭대기에 닿자마자 카드를 누를 수 있는지, 광장으로 돌아오면 설명판이 사라지고 카메라가 섬 전체로 물러나는지도 본다. 게임까지 가기로 여러 칸을 지날 때는 칸마다 날짜가
 // 말 머리 위에 뜨는지와, 지나간 칸의 기둥에 불이 켜지는지를 본다. 카메라의 움직임 자체는 island-camera.cjs 가 잰다.
 //   node tools/island-walk.cjs <기본 주소> <스크린샷 폴더> [폭들, 쉼표로]
@@ -30,8 +31,11 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     const info = await page.evaluate(() => window.__island.regions.map(r => `${r.g.id} ${r.n}칸 꼭대기높이 ${r.top.y.toFixed(2)} 마당 ${r.spots.length}`));
     info.forEach(l => console.log('  ' + l));
     await page.screenshot({ path: `${out}/j-${w}-overview.png` });
-    // 첫 봉우리(칩) -> 첫 칸
-    await page.evaluate(() => document.querySelectorAll('.chip')[0].click());
+    // 광장에서 처음 누를 곳: '첫 봉우리부터 둘러보기' -> 첫 봉우리의 첫날
+    const start = await page.evaluate(() => { const b = document.getElementById('bStart'), r = b.getBoundingClientRect(); return { shown: !b.hidden && r.width > 0, text: b.textContent, inside: r.left >= 19.5 && r.right <= innerWidth - 19.5 }; });
+    console.log(`  둘러보기 시작 버튼: ${start.shown ? '보임' : '안 보임'} "${start.text}", 여백 안 ${start.inside}`);
+    if (!start.shown || !start.inside) fail('광장의 둘러보기 시작 버튼');
+    await page.click('#bStart');
     await page.waitForFunction(() => !document.getElementById('day').hidden, null, { timeout: 20000 });
     // 카메라가 봉우리 위에 자리 잡을 때까지 기다린다. 소프트웨어로 그리는 화면은 느려서 정해진 시간 대신 멈춘 것을 본다
     const still = await page.waitForFunction(() => window.__island.camStill(), null, { timeout: 20000 }).then(() => true, () => false);
@@ -126,11 +130,30 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     await page.screenshot({ path: `${out}/j-${w}-laststep.png` });
     // 광장으로
     await page.click('#bHome2');
-    await page.waitForFunction(() => !document.getElementById('entry').hidden && document.getElementById('hint').textContent.includes('하루'), null, { timeout: 20000 });
+    await page.waitForFunction(() => !document.getElementById('entry').hidden && !document.getElementById('bStart').hidden, null, { timeout: 20000 });
     await page.waitForTimeout(2600);
     const home = await page.evaluate(() => ({ day: document.getElementById('day').hidden, peak: window.__island.cam.peak, pitch: window.__island.want.pitch }));
     console.log(`  광장: 설명판 ${home.day ? '숨김' : '남음'}, 내려다보는 봉우리 ${home.peak}, 카메라 기울기 ${home.pitch === null ? '섬 전체' : home.pitch}`);
     if (!home.day || home.peak !== -1 || home.pitch !== null) fail('광장으로 돌아왔는데 설명판이나 봉우리 시점이 남음');
+    // 광장에서 봉우리 건물(Be the Bee)을 누르면 꼭대기가 아니라 첫날로 간다. 그 봉우리 안에서 건물을 다시 누르면 꼭대기로 간다.
+    // 건물 한가운데를 화면 좌표로 옮겨 누른다(이름표는 건물보다 높이 떠 있다)
+    const towerAt = () => page.evaluate(() => {
+      const isl = window.__island, reg = isl.regions[3], v = new isl.camera.position.constructor(reg.top.x, (reg.top.y + reg.crown) / 2, reg.top.z);
+      v.project(isl.camera);
+      return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+    });
+    const waitStop = () => page.waitForFunction(() => !window.__island.walk.dest && window.__island.camStill(), null, { timeout: 30000 });
+    let [tx, ty] = await towerAt();
+    await page.mouse.click(tx, ty);
+    await waitStop();
+    const t1 = await page.evaluate(() => ({ mode: window.__island.state.mode, r: window.__island.state.i, s: window.__island.state.s }));
+    [tx, ty] = await towerAt();
+    await page.mouse.click(tx, ty);
+    await waitStop();
+    const t2 = await page.evaluate(() => ({ mode: window.__island.state.mode, r: window.__island.state.i }));
+    console.log(`  광장에서 건물 누름: ${t1.mode} ${t1.r}의 ${t1.s}칸 / 봉우리 안에서 다시 누름: ${t2.mode} ${t2.r}`);
+    if (t1.mode !== 'step' || t1.r !== 3 || t1.s !== 1) fail('광장에서 누른 봉우리 건물이 첫날로 가지 않음');
+    if (t2.mode !== 'region' || t2.r !== 3) fail('봉우리 안에서 누른 건물이 꼭대기로 가지 않음');
     await page.screenshot({ path: `${out}/j-${w}-home.png` });
     // 모든 칸을 밟힌 것으로 만들고 끝 창
     await page.evaluate(() => { const I = window.__island; I.regions.forEach((r, i) => { for (let s = 1; s <= r.n; s++) I.markDay(i, s); }); });

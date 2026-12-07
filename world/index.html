@@ -69,6 +69,8 @@
   .dock > * { pointer-events: auto; }
   .hint { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; color: var(--sub); }
   .hint b { color: var(--ink); font-weight: 600; }
+  /* 광장에서 처음 누를 곳. 무엇부터 할지 고민하지 않게, 첫 봉우리의 첫날로 가는 버튼 하나를 게임 이름 칩 위에 크게 둔다 */
+  .start { display: block; width: 100%; max-width: 360px; margin: 0 0 12px; }
   .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip {
@@ -287,6 +289,7 @@
 <div class="dock" id="dock">
   <div id="entry">
     <p class="hint" id="hint"></p>
+    <button class="btn btn--play start" id="bStart" type="button">첫 봉우리부터 둘러보기</button>
     <div class="chips" id="chips"></div>
   </div>
   <section class="card" id="card" hidden>
@@ -525,7 +528,8 @@ import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftS
    - 광장에서 봉우리 꼭대기까지 감아 오르는 길의 칸 하나가 그 게임의 개발 일지를 쓴 하루다.
      일지를 오래 쓴 게임일수록 길이 길고 봉우리가 높다
    - 말은 한 칸씩 오르고, 칸에 설 때마다 그날 일지가 설명판에 펼쳐진다. 밟은 칸의 기둥은 불이 켜진 채 남고,
-     한 길의 칸을 모두 밟으면 꼭대기에 불이 켜진다. 언제든 꼭대기로 바로 갈 수 있다(게임을 막지 않는다)
+     한 길의 칸을 모두 밟으면 꼭대기에 불이 켜진다. 봉우리는 어디를 눌러도 첫날부터 시작하고,
+     설명판의 '게임까지 가기'로 언제든 꼭대기로 바로 갈 수 있다(게임을 막지 않는다)
    - 꼭대기에서 플레이를 누르면 카메라가 그 땅의 입구로 들어가고, 게임이 화면 전체를 채운다
 
    디테일은 손으로 하나씩 놓지 않고 규칙으로 생기게 했다
@@ -2227,14 +2231,17 @@ function dayRoom(r) {
   return room;
 }
 
-// 광장에서 늘 보이는 안내. 이 섬에서 걷는 까닭을 먼저 말한다
-const HINT = '<b><span class="nw">길의 칸 하나가</span> 그 게임을 <span class="nw">만든 하루입니다.</span></b> 봉우리를 고르면 말이 <span class="nw">첫 칸에 섭니다.</span>';
+// 광장에서 늘 보이는 안내. 누르면 무엇이 나오고 게임은 어디서 하는지를 말한다.
+// 처음에는 "길의 칸 하나가 그 게임을 만든 하루입니다"처럼 비유를 먼저 썼는데, 처음 온 사람이 무엇을 눌러야 할지 알 수 없었다
+const HINT = '<b class="nw">봉우리를 누르면</b> <span class="nw">그 게임을</span> <span class="nw">만든 날의</span> <span class="nw">일지가 첫날부터</span> <span class="nw">펼쳐지고,</span> <span class="nw">꼭대기에 오르면</span> <span class="nw">게임을 할 수 있습니다.</span>';
 function showEntry(html) {
   stopPreview();
   card.hidden = true;
   dayCard.hidden = true;
   entry.hidden = false;
   $('hint').innerHTML = html || HINT;
+  // 둘러보기 시작 버튼은 광장에 서 있을 때만 보인다. 어디로 가는 중일 때는 안내 문구만 둔다
+  $('bStart').hidden = Boolean(html);
   measureUI();
 }
 
@@ -2630,9 +2637,12 @@ function hitAt(e) {
   return ray.intersectObjects(pickables, false)[0] || null;
 }
 
-// 이름표나 낮은 땅을 누르면 그 봉우리의 첫 칸으로, 길의 칸이나 날 기둥을 누르면 그 칸으로,
-// 꼭대기 마당이나 건물을 누르면 꼭대기로 바로 간다
+// 이름표를 누르면 그 봉우리의 첫날로, 길의 칸이나 날 기둥을 누르면 그날로 간다.
+// 봉우리는 밖(광장이나 다른 봉우리)에서 어디를 눌러도 첫날(전시실 안내)로 간다. 이미 그 봉우리 안이면 건물이나 꼭대기 마당은 꼭대기로 간다.
+// 처음 온 사람은 가장 눈에 띄는 건물을 누르는데, 밖에서 누른 건물이 곧장 꼭대기로 가서 일지를 모두 건너뛰었다(2026-12-07 사용자 지적).
+// 게임은 설명판마다 있는 '게임까지 가기'로 한 번 더 누르면 된다
 const regionIndex = id => regions.findIndex(r => r.g.id === id);
+const inPeak = r => (walk.queue || walk.dest || walk.at).r === r;
 function pick(e) {
   if (state.mode === 'entering' || state.mode === 'playing') return;
   const tagId = tagAt(e.clientX, e.clientY);
@@ -2648,7 +2658,8 @@ function pick(e) {
     return;
   }
   if (d.kind === 'region') {
-    travel(topAt(regionIndex(d.id)));
+    const r = regionIndex(d.id);
+    travel(inPeak(r) ? topAt(r) : { r, s: 1 });
     return;
   }
   const t = d.list?.[hit.instanceId];
@@ -2657,8 +2668,9 @@ function pick(e) {
   const r = regionIndex(t.region);
   if (r < 0) return;
   if (t.step) travel({ r, s: t.step });
-  else if (t.mesa) travel(topAt(r));
-  else travel({ r, s: 1 });
+  else if (t.mesa) travel(inPeak(r) ? topAt(r) : { r, s: 1 });
+  // 봉우리의 낮은 땅은 밖에서 누르면 첫날로 가고, 안에서는 아무 일도 하지 않는다. 일지를 읽다가 땅을 잘못 눌러 첫날로 돌아가지 않게 한다
+  else if (!inPeak(r)) travel({ r, s: 1 });
 }
 
 let press = null;
@@ -2696,6 +2708,7 @@ canvas.addEventListener('wheel', e => {
 $('bPlay').addEventListener('click', enterGame);
 $('bLog').addEventListener('click', () => openLog(regions[state.i].g.id));
 $('bNext').addEventListener('click', () => nextLand(1));
+$('bStart').addEventListener('click', () => travel({ r: 0, s: 1 }));
 $('bHome').addEventListener('click', () => travel(PLAZA));
 $('bUp').addEventListener('click', () => climb(1));
 $('bDown').addEventListener('click', () => { if (state.mode === 'step' && state.s > 1) climb(-1); });
