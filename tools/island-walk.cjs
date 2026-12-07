@@ -24,6 +24,9 @@ const fail = m => { bad++; console.log('  BAD ' + m); };
     const errs = [];
     page.on('pageerror', e => errs.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    // 이 브라우저에 지난 방문의 밟은 칸 기록(Eyes on You 세 칸)이 남아 있어도, 새 탭의 첫 화면은 'Be the Bee부터 둘러보기'여야 한다.
+    // 지난 기록으로 정하던 때는 처음 열어도 '이어서 Be the Bee 둘러보기'가 떴다(known-issues #44)
+    await page.addInitScript(() => { try { localStorage.setItem('island.days', JSON.stringify({ 'eyes-on-you': [1, 2, 3] })); } catch (e) { /* 없으면 넘어간다 */ } });
     await page.goto(base + 'world/?time=day&debug&v=' + Date.now());
     await page.waitForFunction(() => document.getElementById('loading').classList.contains('is-done'), null, { timeout: 40000 });
     await page.waitForTimeout(2600);

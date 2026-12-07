@@ -1849,8 +1849,24 @@ function paintLit(reg) {
   reg.beacon.bowl.material.emissiveIntensity = on ? 0.9 : 0;
   reg.light.intensity = LIGHT.lamp * (on ? 1.6 : 1);
 }
+// 둘러보기 버튼이 보는 진행은 이번 방문(이 탭)에서 본 날만 센다(reg.now). 밟은 칸 기록(island.days)은 이 브라우저에 오래 남아서,
+// 그것으로 정하니 다른 봉우리를 걸었던 브라우저는 새로 열어도 '이어서 Be the Bee 둘러보기'가 떴다(2026-12-07 사용자 지적).
+// 폰에서 게임을 원래 주소로 열었다가 돌아오면 섬을 다시 불러오므로, 같은 탭이면 이어지게 sessionStorage 에 둔다
+const TOUR_KEY = 'island.tour';
+function loadTour() {
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(TOUR_KEY) || '{}') || {}; } catch (e) { /* 저장소를 못 쓰면 이번 페이지에서만 센다 */ }
+  for (const reg of regions) reg.now = new Set((saved[reg.g.id] || []).filter(s => s >= 1 && s <= reg.n));
+}
+function saveTour() {
+  try { sessionStorage.setItem(TOUR_KEY, JSON.stringify(Object.fromEntries(regions.map(r => [r.g.id, [...r.now]])))); } catch (e) { /* 저장 못 해도 이번 페이지에는 남는다 */ }
+}
 function markDay(r, s) {
   const reg = regions[r];
+  if (!reg.now.has(s)) {
+    reg.now.add(s);
+    saveTour();
+  }
   if (reg.lit.has(s)) return;
   const was = done(reg);
   reg.lit.add(s);
@@ -1872,9 +1888,11 @@ function passDay(p) {
 function clearLit() {
   for (const reg of regions) {
     reg.lit.clear();
+    reg.now.clear();
     paintLit(reg);
   }
   saveLit();
+  saveTour();
   // 광장에서 기록을 지우면 둘러보기 버튼도 처음으로 돌린다
   if (!entry.hidden && !$('bStart').hidden) paintStart();
 }
@@ -2604,16 +2622,18 @@ const madeAt = reg => {
 };
 const TOUR = regions.map(r => r.i).sort((a, b) => madeAt(regions[a]) - madeAt(regions[b]) || a - b);
 
-// 광장의 둘러보기 버튼이 갈 곳: 만든 순서에서 아직 다 보지 않은 첫 봉우리의, 아직 안 본 첫날.
+// 광장의 둘러보기 버튼이 갈 곳: 만든 순서에서 이번 방문에 아직 다 보지 않은 첫 봉우리의, 아직 안 본 첫날.
 // 다 봤으면 처음부터 다시. 버튼이 늘 '첫 봉우리부터'였을 때는 한 봉우리를 다 보고 내려와도 처음으로 돌려보냈다(known-issues #44)
 function tourStop() {
-  const begun = regions.some(r => r.lit.size);
   for (const r of TOUR) {
     const reg = regions[r];
-    if (done(reg)) continue;
+    if (reg.now.size >= reg.n) continue;
     let s = 1;
-    while (s < reg.n && reg.lit.has(s)) s++;
-    return { at: { r, s }, label: begun ? `이어서 <span class="nw">${esc(reg.g.title)}</span> 둘러보기` : `<span class="nw">${esc(reg.g.title)}부터</span> 둘러보기` };
+    while (s < reg.n && reg.now.has(s)) s++;
+    // '이어서'는 그 봉우리를 보다가 나왔거나, 앞 순서의 봉우리를 다 보고 왔을 때만 쓴다.
+    // 다른 봉우리만 조금 보고 왔으면 첫 봉우리는 아직 처음이라 '부터'로 쓴다
+    const resume = reg.now.size > 0 || TOUR.indexOf(r) > 0;
+    return { at: { r, s }, label: resume ? `이어서 <span class="nw">${esc(reg.g.title)}</span> 둘러보기` : `<span class="nw">${esc(reg.g.title)}부터</span> 둘러보기` };
   }
   return { at: { r: TOUR[0], s: 1 }, label: `<span class="nw">${esc(regions[TOUR[0]].g.title)}부터</span> 다시 둘러보기` };
 }
@@ -2970,6 +2990,7 @@ if (startLand) {
   pawn.position.copy(startLand.arrival);
 }
 loadLit();
+loadTour();
 regions.forEach(paintLit);
 // 소개 창의 '밟은 칸 기록 지우기'는 섬이 뜬 뒤에만 보인다(지울 기록은 이 모듈이 다룬다)
 $('aReset').hidden = false;
