@@ -21,6 +21,8 @@ timepick.js       홈의 "몇 분 있으세요?" 질문
 pick/             시간과 기기를 묻고 게임 하나를 권하는 설문 페이지 (첫 시도로 남겨 둠)
 world/            게임마다 봉우리가 하나씩 있는 육각 타일 섬 (three.js, 홈의 섬 입구에서 들어온다)
 hall/             부스를 돌아보는 3D 전시관 (섬 지도 전에 만든 첫 스케치, 검색 제외)
+poster/           웹프로그래밍개론 과제전 포스터 (A3 세로 HTML, 검색 제외)와 아카이브 썸네일(thumbnail.png, 150x150).
+                  섬 그림과 썸네일은 tools/poster-shot.cjs 로 찍고, 제출용 PDF 는 tools/poster-pdf.cjs 로 뽑는다
 assets/           게임별 카드 이미지 (1232x706 webp)
 assets/feat/      캐러셀 전용 이미지 (1680x800 webp)
 assets/shots/     소개 페이지에 쓰는 스크린샷
@@ -29,6 +31,7 @@ icon.png          파비콘 (256x256)
 tools/            배포 전 검사 도구. check-text.cjs 는 폭마다 넘침과 줄 끝을, check-design.cjs 는 AI 디자인 흔적을 찾는다
                   island-*.cjs 는 섬 검사(island-walk 한 바퀴, island-camera 카메라가 멈춰 있는지와 설명판 자리, 칸 51곳의 말 자리,
                   island-extra 소개 창과 안내 화면, island-days 설명판 46칸의 자리와 줄바꿈, island-tags 이름표)
+                  poster-shot.cjs 는 포스터에 넣을 섬 그림을 3배 해상도로 찍고, poster-pdf.cjs 는 포스터를 A3 PDF 로 뽑는다
 known-issues.md   반복해서 빠지기 쉬운 함정 모음. 코드를 고치기 전에 먼저 읽는다
 DESIGN_HANDOFF.md 디자인 도구에 넘기는 브리프
 session_logs/     작업 세션마다 남기는 기록

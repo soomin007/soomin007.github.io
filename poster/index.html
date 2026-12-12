@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>게임들이 사는 섬 포스터</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+  /* 웹프로그래밍개론 과제전 포스터 초안. 한 장은 A3 세로(297 x 420mm)이고, CSS 1px 이 1/96인치라서 1123 x 1587px 로 짠다.
+     화면에서는 포스터를 통째로 줄여 창에 맞추므로(--s), 어느 화면에서 보아도 줄바꿈이 인쇄할 때와 같다. */
+  :root {
+    --bg: #000105;      /* 섬 그림의 하늘색. 그림 가장자리가 포스터 배경과 이어지도록 같은 색을 쓴다 */
+    --ink: #ece8df;
+    --sub: #c9c4ba;
+    --accent: #F0B429;
+    --s: .2;            /* 맞춤 계산 전의 배율. 폰에서도 넘치지 않게 작게 둔다(넘치면 폰 브라우저가 화면을 축소한다) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #2b2a28;
+    font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .nw { white-space: nowrap; }
+
+  .stage { width: calc(1123px * var(--s)); height: calc(1587px * var(--s)); overflow: hidden; }
+  .poster {
+    position: relative;
+    width: 1123px;
+    height: 1587px;
+    transform: scale(var(--s));
+    transform-origin: 0 0;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  /* 제목과 만든 사람. 섬 그림의 위쪽은 빈 하늘이라 제목 아래에 바로 섬이 떠 있게 그림을 조금 겹친다 */
+  .head { position: absolute; left: 72px; right: 72px; top: 64px; }
+  .title {
+    margin: 0;
+    font-size: 116px;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.03em;
+  }
+  .by { margin: 22px 0 0; font-size: 26px; font-weight: 500; color: var(--sub); }
+  .by b { font-weight: 700; color: var(--ink); }
+
+  /* 섬 그림은 위아래가 빈 하늘이라 글 칸과 조금 겹친다. 글이 그림 위에 오도록 그림을 맨 아래 층에 둔다 */
+  .island { position: absolute; z-index: 0; left: 0; top: 200px; width: 1123px; height: 940px; display: block; }
+  .head, .about, .qr { z-index: 1; }
+
+  /* 작품 소개는 섬 소개 창의 두 문단을 포스터에 맞게 다듬은 글이다. 폭이 정해진 판이라 줄은 뜻 단위로 직접 나눈다.
+     글을 고치면 줄도 다시 나눈다 */
+  .about { position: absolute; left: 72px; top: 1136px; width: 640px; }
+  .about p { margin: 0; font-size: 25px; line-height: 1.62; font-weight: 500; }
+  .about p + p { margin-top: 20px; color: var(--sub); font-weight: 400; }
+
+  /* QR 은 어두운 칸을 밝은 바탕에 찍어야 폰 카메라가 잘 읽는다. 둘레 4칸은 비워 둔다 */
+  .qr { position: absolute; right: 72px; top: 1136px; width: 264px; }
+  .qr__code { display: block; width: 264px; height: 264px; }
+  .qr__how { margin: 16px 0 0; font-size: 22px; line-height: 1.5; color: var(--sub); }
+  .qr__url { margin: 4px 0 0; font-size: 20px; font-weight: 600; color: var(--accent); }
+
+  @page { size: 297mm 420mm; margin: 0; }
+  @media print {
+    html, body { background: var(--bg); }
+    body { display: block; min-height: 0; padding: 0; }
+    .stage { width: auto; height: auto; overflow: visible; }
+    .poster { transform: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+<main class="poster">
+  <header class="head">
+    <h1 class="title">게임들이 사는 섬</h1>
+    <p class="by"><b>김수민</b>, 2026년 웹프로그래밍개론 개인 과제</p>
+  </header>
+
+  <img class="island" src="island.webp" alt="게임마다 봉우리가 하나씩 솟은 육각 섬을 남쪽 위에서 내려다본 모습. 봉우리 다섯 곳에 게임 이름표가 떠 있다.">
+
+  <section class="about">
+    <p><span class="nw">이 섬에는 제가 만든 게임마다</span><br>
+      <span class="nw">그 세계를 닮은 봉우리가 하나씩 있습니다.</span><br>
+      <span class="nw">봉우리로 오르는 길은 개발 일지를 쓴 날수만큼 칸으로 나뉩니다.</span><br>
+      <span class="nw">칸을 모두 밟으면 꼭대기에 불이 켜집니다.</span></p>
+    <p><span class="nw">저는 어떻게 하면 사람들이</span><br>
+      <span class="nw">제 게임을 해 보고 싶어질지 계속 고민해 왔습니다.</span><br>
+      <span class="nw">그래서 개발 일지를 하루씩 읽으며 오르면</span><br>
+      <span class="nw">꼭대기에서 그 게임을 해 볼 수 있게 했습니다.</span></p>
+  </section>
+
+  <section class="qr">
+    <!-- 섬 주소 QR. python qrcode 로 만들었다(4버전 33칸, 오류 복원 Q) -->
+    <svg class="qr__code" viewBox="-4 -4 41 41" role="img" aria-label="섬 주소 https://soomin007.github.io/world/ 로 가는 QR 코드" shape-rendering="crispEdges"><rect x="-4" y="-4" width="41" height="41" fill="#ece8df"/><path fill="#0b0c0f" d="M0 0h7v1h-7zM8 0h4v1h-4zM13 0h3v1h-3zM17 0h4v1h-4zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM12 1h1v1h-1zM15 1h3v1h-3zM22 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h3v1h-3zM13 2h2v1h-2zM17 2h2v1h-2zM20 2h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM20 3h4v1h-4zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h5v1h-5zM17 4h2v1h-2zM24 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM14 5h3v1h-3zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM11 7h1v1h-1zM15 7h1v1h-1zM18 7h1v1h-1zM21 7h1v1h-1zM24 7h1v1h-1zM1 8h7v1h-7zM10 8h1v1h-1zM14 8h4v1h-4zM20 8h1v1h-1zM24 8h1v1h-1zM27 8h2v1h-2zM32 8h1v1h-1zM4 9h2v1h-2zM7 9h2v1h-2zM10 9h4v1h-4zM16 9h1v1h-1zM19 9h5v1h-5zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM0 10h1v1h-1zM3 10h2v1h-2zM6 10h1v1h-1zM8 10h7v1h-7zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h2v1h-2zM28 10h1v1h-1zM30 10h2v1h-2zM0 11h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM8 11h2v1h-2zM12 11h3v1h-3zM16 11h1v1h-1zM21 11h2v1h-2zM26 11h1v1h-1zM28 11h3v1h-3zM32 11h1v1h-1zM2 12h5v1h-5zM9 12h3v1h-3zM16 12h1v1h-1zM18 12h2v1h-2zM21 12h1v1h-1zM23 12h3v1h-3zM28 12h2v1h-2zM31 12h2v1h-2zM0 13h1v1h-1zM3 13h2v1h-2zM7 13h1v1h-1zM11 13h2v1h-2zM16 13h2v1h-2zM20 13h3v1h-3zM26 13h1v1h-1zM31 13h2v1h-2zM2 14h1v1h-1zM5 14h6v1h-6zM12 14h6v1h-6zM19 14h1v1h-1zM21 14h1v1h-1zM23 14h4v1h-4zM28 14h4v1h-4zM1 15h5v1h-5zM10 15h2v1h-2zM13 15h2v1h-2zM16 15h2v1h-2zM19 15h3v1h-3zM23 15h1v1h-1zM25 15h2v1h-2zM28 15h3v1h-3zM0 16h1v1h-1zM5 16h2v1h-2zM11 16h2v1h-2zM14 16h1v1h-1zM16 16h1v1h-1zM18 16h2v1h-2zM23 16h3v1h-3zM27 16h2v1h-2zM32 16h1v1h-1zM3 17h2v1h-2zM7 17h2v1h-2zM12 17h1v1h-1zM15 17h1v1h-1zM17 17h1v1h-1zM19 17h2v1h-2zM22 17h2v1h-2zM25 17h3v1h-3zM29 17h2v1h-2zM32 17h1v1h-1zM3 18h2v1h-2zM6 18h2v1h-2zM9 18h1v1h-1zM13 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM25 18h4v1h-4zM30 18h1v1h-1zM0 19h2v1h-2zM3 19h3v1h-3zM7 19h3v1h-3zM15 19h3v1h-3zM19 19h2v1h-2zM23 19h1v1h-1zM27 19h4v1h-4zM32 19h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h3v1h-3zM15 20h3v1h-3zM20 20h6v1h-6zM27 20h3v1h-3zM0 21h1v1h-1zM2 21h2v1h-2zM5 21h1v1h-1zM7 21h1v1h-1zM9 21h1v1h-1zM13 21h1v1h-1zM15 21h2v1h-2zM18 21h1v1h-1zM21 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h3v1h-3zM10 22h3v1h-3zM15 22h1v1h-1zM17 22h2v1h-2zM20 22h2v1h-2zM28 22h2v1h-2zM31 22h1v1h-1zM0 23h1v1h-1zM2 23h1v1h-1zM5 23h1v1h-1zM8 23h1v1h-1zM10 23h2v1h-2zM14 23h1v1h-1zM16 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM25 23h2v1h-2zM30 23h1v1h-1zM32 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h3v1h-3zM13 24h4v1h-4zM18 24h1v1h-1zM23 24h6v1h-6zM8 25h1v1h-1zM10 25h2v1h-2zM13 25h5v1h-5zM19 25h4v1h-4zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM8 26h1v1h-1zM10 26h1v1h-1zM13 26h2v1h-2zM16 26h1v1h-1zM21 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM14 27h2v1h-2zM17 27h8v1h-8zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h2v1h-2zM13 28h7v1h-7zM21 28h1v1h-1zM24 28h6v1h-6zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h6v1h-6zM18 29h1v1h-1zM20 29h4v1h-4zM25 29h1v1h-1zM28 29h2v1h-2zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h2v1h-2zM12 30h2v1h-2zM19 30h1v1h-1zM22 30h2v1h-2zM26 30h2v1h-2zM29 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h2v1h-2zM12 31h3v1h-3zM17 31h6v1h-6zM25 31h1v1h-1zM28 31h3v1h-3zM0 32h7v1h-7zM10 32h3v1h-3zM15 32h5v1h-5zM24 32h1v1h-1zM27 32h1v1h-1zM29 32h1v1h-1zM31 32h1v1h-1z"/></svg>
+    <p class="qr__how"><span class="nw">폰 카메라로 QR 코드를 찍으면</span><br><span class="nw">섬이 열립니다.</span></p>
+    <p class="qr__url nw">soomin007.github.io/world</p>
+  </section>
+</main>
+</div>
+<script>
+  // 포스터 한 장이 창 안에 다 들어오게 줄인다. innerWidth 는 폰 브라우저가 화면을 축소하면 같이 커져서 문서 폭(clientWidth)으로 잰다
+  const fit = () => {
+    const { clientWidth: w, clientHeight: h } = document.documentElement;
+    const s = Math.min((w - 48) / 1123, (h - 48) / 1587);
+    document.documentElement.style.setProperty('--s', Math.max(s, .1).toFixed(4));
+  };
+  addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>

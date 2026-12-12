@@ -2,3 +2,9 @@
 webprog-midterm-handoff.md
 presentation-script.md
 midterm/
+
+# 로컬 미리보기 설정(launch.json, serve.py)과 확인용 스크린샷
+.claude/
+
+# 제출용 포스터 PDF (tools/poster-pdf.cjs 로 다시 뽑는다)
+poster/*.pdf
